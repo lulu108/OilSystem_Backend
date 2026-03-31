@@ -1,5 +1,8 @@
 package com.ddt_backend.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,8 +16,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Schema(name = "用户信息")
+@TableName("account")
 public class Account {
 
+    @TableId(value = "account_id", type = IdType.AUTO)
     @Schema(description = "用户id")
     private Integer accountId;
 

@@ -1,9 +1,6 @@
 package com.ddt_backend.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.github.pagehelper.PageHelper;
-import com.github.pagehelper.PageInfo;
 import com.ddt_backend.entity.Account;
 import com.ddt_backend.mapper.AccountMapper;
 
@@ -13,7 +10,6 @@ import com.ddt_backend.utils.Const;
 import com.ddt_backend.utils.FlowUtils;
 import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
-import org.apache.poi.ss.usermodel.*;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -25,22 +21,18 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * @author GitHub Copilot
  * @version 1.0
  * {@code @description:}
  */
 @Service
 @RequiredArgsConstructor
 public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> implements AccountService, UserDetailsService {
-    //构造器注入
-    private final AccountMapper accountMapper;
 
     @Autowired
     FlowUtils utils;
@@ -55,13 +47,13 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
 
     @Override
     public Account getAccountById(Integer accountId) {
-        return accountMapper.getAccountById(accountId);
+        return this.getById(accountId);
     }
 
 
     @Override
     public boolean updateAccount(Account account) {
-        return accountMapper.updateAccount(account) > 0;
+        return this.updateById(account);
     }
 
 
@@ -70,40 +62,24 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
      */
     @Override
     public Account findAccountByAccountNumberOrEmail(String text) {
-        // Implement the logic to find an account by name or email
-        // This is just a placeholder implementation
-        System.out.println("查找账户: " + text);
-//        return this.query()
-//                .eq("account_number", text)
-//                .or()
-//                .eq("email", text)
-//                .one();
-
-
-        Account account = this.query().eq("account_number", text).one();
-        System.out.println("查找账户1: " + account);
-        if (account == null) {
-            System.out.println("查找账户2: " + text);
-            account = this.query().eq("email", text).one();
-        }
-        System.out.println("查找账户3: " + account);
-        return account;
+        return this.lambdaQuery()
+                .eq(Account::getAccountNumber, text)
+                .or()
+                .eq(Account::getEmail, text)
+                .one();
     }
 
 
-    private boolean existsAccountByAccountNumber(String AccountNumber) {
-        return this.baseMapper.exists(new QueryWrapper<Account>()
-                .eq("account_number", AccountNumber));
-    }
-
-    private boolean existsAccountByAccountId(String AccountId) {
-        return this.baseMapper.exists(new QueryWrapper<Account>()
-                .eq("account_id", AccountId));
+    private boolean existsAccountByAccountNumber(String accountNumber) {
+        return this.lambdaQuery()
+                .eq(Account::getAccountNumber, accountNumber)
+                .exists();
     }
 
     private boolean existsAccountByEmail(String email) {
-        return this.baseMapper.exists(new QueryWrapper<Account>()
-                .eq("email", email));
+        return this.lambdaQuery()
+                .eq(Account::getEmail, email)
+                .exists();
     }
 
     /**
@@ -129,7 +105,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
             return "邮箱已被注册";
         }
 
-        // 创建账户对象，
+        // 创建账户对象
         int role = 2; // 默认类型
         Account account = new Account(null,
                 username,
@@ -137,18 +113,12 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
                 email,
                 role,
                 accountNumber,
-                null);  // 注意字段顺序要和构造函数一致
+                null);
 
-        try {
-            //save写入数据库，这是mybatis-plus的ServiceImpl方法
-            if (this.save(account)) {
-                return null;
-            } else {
-                return "内部错误，注册失败1";
-            }
-        } catch (Exception e) {
-            log.error("注册失败: ", e);
-            return "内部错误，注册失败2";
+        if (this.save(account)) {
+            return null;
+        } else {
+            return "内部错误，注册失败";
         }
     }
 
@@ -241,27 +211,6 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
             return "密码重置失败，请稍后再试";
         }
     }
-
-    // src/main/java/com/upc/teachinganalysismeasurement/service/impl/AccountServiceImpl.java
-    public UserDetails loadUserByAccountIdOrEmail(String text) {
-        Account account = this.findAccountByAccountNumberOrEmail(text);
-        if (account == null) {
-            throw new UsernameNotFoundException("用户名或密码错误");
-        }
-        // 角色转换为字符串
-        String roleStr = switch (account.getRole()) {
-            case 0 -> "ADMIN";
-            case 1 -> "TEACHER";
-            case 2 -> "STUDENT";
-            default -> "USER";
-        };
-        return User
-                .withUsername(account.getUsername())
-                .password(account.getPassword())
-                .roles(roleStr)
-                .build();
-    }
-
     /**
      * 根据用户名加载用户信息
      * 实现 UserDetailsService 接口的 loadUserByUsername 方法
