@@ -141,8 +141,8 @@ public class MinioServiceImpl implements MinioService {
             );
         } catch (Exception e) {
             log.error("获取预签名URL失败", e);
-            // 使用 API 端口
-            return String.format("http://127.0.0.1:9005/%s/%s", bucketName, fileName);
+            // 使用配置的端点
+            return String.format("%s/%s/%s", endpoint, bucketName, fileName);
         }
     }
 
