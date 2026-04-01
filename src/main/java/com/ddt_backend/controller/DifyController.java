@@ -1,12 +1,14 @@
 package com.ddt_backend.controller;
 
 import com.ddt_backend.service.DifyService;
+import com.ddt_backend.service.MinioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 
@@ -21,6 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class DifyController {
 
     private final DifyService difyService;
+    private final MinioService minioService;
 
     @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter chatStream(@RequestParam String query,
@@ -38,8 +41,9 @@ public class DifyController {
     @PostMapping(value = "/chat/image/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter chatImageStream(@RequestParam String query,
                                       @RequestParam String bot,
-                                      @RequestParam String imageUrl,
+                                      @RequestParam("image") MultipartFile image,
                                       @RequestParam(required = false) Integer accountId) {
+        String imageUrl = minioService.uploadImage(image);
         SseEmitter emitter = new SseEmitter(0L);
         emitter.onTimeout(emitter::complete);
         emitter.onError(e -> emitter.complete());
