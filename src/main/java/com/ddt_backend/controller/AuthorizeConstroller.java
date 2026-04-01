@@ -4,6 +4,7 @@ package com.ddt_backend.controller;
 import com.ddt_backend.commom.Result;
 import com.ddt_backend.service.AccountService;
 import com.ddt_backend.utils.Const;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/auth")
+@Tag(name = "权限验证", description = "用户权限验证接口")
 public class AuthorizeConstroller {
     @Resource
     AccountService service;

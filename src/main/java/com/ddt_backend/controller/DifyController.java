@@ -2,6 +2,7 @@ package com.ddt_backend.controller;
 
 import com.ddt_backend.service.DifyService;
 import com.ddt_backend.service.MinioService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 @RequestMapping("/dify")
 @RequiredArgsConstructor
+@Tag(name = "Dify AI", description = "Dify AI相关接口")
 public class DifyController {
 
     private final DifyService difyService;
