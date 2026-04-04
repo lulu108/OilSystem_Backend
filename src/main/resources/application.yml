@@ -75,6 +75,13 @@ minio:
   bucket:
     name: ${MINIO_BUCKET_NAME}
 
+detect:
+  python:
+    rgb-url: ${DETECT_PYTHON_RGB_URL}
+    fusion-url: ${DETECT_PYTHON_FUSION_URL}
+  batch-max: ${DETECT_BATCH_MAX:50}
+  zip-prefix: ${DETECT_ZIP_PREFIX:detect-zip}
+
 ai:
   provider: ${AI_PROVIDER}
   doubao:

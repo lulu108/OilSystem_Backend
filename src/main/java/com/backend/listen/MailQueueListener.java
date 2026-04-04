@@ -82,4 +82,17 @@ public class MailQueueListener {
         message.setText(content);
         return message;
     }
+
+    @RabbitListener(queues = "detection.mail.queue")
+    public void sendDetectionZipMail(String payload){
+        com.backend.mq.DetectionMailMessage data = com.alibaba.fastjson2.JSON.parseObject(
+                payload, com.backend.mq.DetectionMailMessage.class);
+        if (data == null || data.getEmail() == null || data.getResultZipUrl() == null) {
+            return;
+        }
+        String taskName = data.getTaskName() == null ? "检测任务" : data.getTaskName();
+        String content = taskName + " 已完成，结果ZIP下载链接：" + data.getResultZipUrl();
+        SimpleMailMessage message = createMessage("检测结果通知", content, data.getEmail());
+        sender.send(message);
+    }
 }

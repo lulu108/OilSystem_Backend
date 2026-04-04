@@ -68,7 +68,6 @@ public class Result<T> {
         return result;
     }
     public String asJsonString(){
-
         return JSONObject.toJSONString(this, JSONWriter.Feature.WriteNulls);
     }
     public static <T> Result<T> unauthorized(String message){
