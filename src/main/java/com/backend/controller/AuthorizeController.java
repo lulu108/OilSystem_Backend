@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/auth")
 @Tag(name = "权限验证", description = "用户权限验证接口")
-public class AuthorizeConstroller {
+public class AuthorizeController {
     @Resource
     AccountService service;
 
@@ -76,7 +76,8 @@ public class AuthorizeConstroller {
                                         @RequestParam String username,
                                           @RequestParam String password,
                                           @RequestParam String email,
-                                          @RequestParam String code) {
+                                          @RequestParam String code,
+                                        @RequestParam Integer role) {
         // 根据key从Redis中获取验证码
         String redisCode = stringRedisTemplate.opsForValue().get(Const.VERIFY_EMAIL_DATA + email);
 
@@ -88,7 +89,7 @@ public class AuthorizeConstroller {
 
 
         // 调用服务层注册账户方法
-        String message = service.registerAccount(accountNumber,username, password, email);
+        String message = service.registerAccount(accountNumber,username, password, email,role);
 
         if(message == null) {
             stringRedisTemplate.delete(Const.VERIFY_EMAIL_DATA + email);

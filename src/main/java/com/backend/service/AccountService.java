@@ -31,7 +31,7 @@ public interface AccountService {
     Account findAccountByAccountNumberOrEmail(String text);
 
 
-    String  registerAccount(String accountNumber,String username, String password, String email);
+    String  registerAccount(String accountNumber,String username, String password, String email,Integer role);
 
     String registerEmailVerifyCode(String type, String email, String ip);
 

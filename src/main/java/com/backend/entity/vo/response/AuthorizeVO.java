@@ -19,8 +19,9 @@ import java.util.Date;
 @Data
 public class AuthorizeVO {
     String username;
-    int role;
+    Integer role;
     String token;
     Date expire;
     Integer accountId;
+    String avatarUrl;
 }

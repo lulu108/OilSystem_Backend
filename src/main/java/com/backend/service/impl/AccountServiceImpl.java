@@ -96,7 +96,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
      * @return 错误信息，成功时返回null
      */
     @Override
-    public String registerAccount(String accountNumber, String username, String password, String email) {
+    public String registerAccount(String accountNumber, String username, String password, String email,Integer role) {
         if (this.existsAccountByAccountNumber(accountNumber)){
             return "用户已注册";
         }
@@ -106,7 +106,6 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
         }
 
         // 创建账户对象
-        int role = 2; // 默认类型
         Account account = new Account(null,
                 username,
                 passwordEncoder.encode(password),
@@ -232,9 +231,8 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
         // 角色转换为字符串
         String roleStr = switch (account.getRole()) {
             case 0 -> "ADMIN";
-            case 1 -> "TEACHER";
-            case 2 -> "STUDENT";
-            default -> "USER";
+            case 1 -> "DRONE";
+            default -> "DRONE";
         };
 
         return User
