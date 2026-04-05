@@ -135,6 +135,7 @@ public class SecurityConfiguration {
         vo.setUsername(account.getUsername());
         vo.setAccountId(account.getAccountId());
         vo.setAvatarUrl(account.getPicture());
+        vo.setEmail(account.getEmail());
         //将用户信息和令牌写入响应返回
         response.getWriter().write(Result.success(vo).asJsonString());
     }

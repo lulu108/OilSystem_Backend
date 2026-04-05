@@ -24,4 +24,5 @@ public class AuthorizeVO {
     Date expire;
     Integer accountId;
     String avatarUrl;
+    String email;
 }
