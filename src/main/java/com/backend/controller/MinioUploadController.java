@@ -51,13 +51,13 @@ public class MinioUploadController {
 
         List<UploadPresignItemResponse> results = new ArrayList<>(request.getItems().size());
         for (UploadPresignItemRequest item : request.getItems()) {
-            if (item == null || !StringUtils.hasText(item.getMediaType())) {
-                return Result.fail(400, "mediaType不能为空");
+            if (item == null || !StringUtils.hasText(item.getModeType())) {
+                return Result.fail(400, "modeType不能为空");
             }
 
-            MediaSelection selection = resolveMediaSelection(item.getMediaType());
+            MediaSelection selection = resolveMediaSelection(item.getModeType());
             if (selection == MediaSelection.UNKNOWN) {
-                return Result.fail(400, "mediaType仅支持RGB/IR/RGB_IR");
+                return Result.fail(400, "modeType仅支持RGB/IR/FUSION");
             }
 
             String rgbFileName = normalizeFileName(item.getRgbFileName());
@@ -68,7 +68,7 @@ public class MinioUploadController {
                     return Result.fail(400, "RGB文件名不能为空");
                 }
                 if (StringUtils.hasText(irFileName)) {
-                    return Result.fail(400, "mediaType为RGB时不能提供IR文件名");
+                    return Result.fail(400, "modeType为RGB时不能提供IR文件名");
                 }
             }
 
@@ -77,19 +77,19 @@ public class MinioUploadController {
                     return Result.fail(400, "IR文件名不能为空");
                 }
                 if (StringUtils.hasText(rgbFileName)) {
-                    return Result.fail(400, "mediaType为IR时不能提供RGB文件名");
+                    return Result.fail(400, "modeType为IR时不能提供RGB文件名");
                 }
             }
 
             if (selection == MediaSelection.FUSION) {
                 if (!StringUtils.hasText(rgbFileName) || !StringUtils.hasText(irFileName)) {
-                    return Result.fail(400, "RGB+IR必须同时提供两个文件名");
+                    return Result.fail(400, "FUSION必须同时提供两个文件名");
                 }
             }
 
             UploadPresignItemResponse response = new UploadPresignItemResponse();
             response.setClientId(item.getClientId());
-            response.setMediaType(item.getMediaType());
+            response.setMediaType(item.getModeType());
 
             if (selection == MediaSelection.RGB || selection == MediaSelection.FUSION) {
                 String rgbObjectKey = buildObjectKey(prefix, "rgb", rgbFileName);
