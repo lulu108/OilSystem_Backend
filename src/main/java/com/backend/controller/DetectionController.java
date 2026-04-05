@@ -79,8 +79,21 @@ public class DetectionController {
             record.setTaskId(task.getId());
             record.setFileName(file.getFileName());
             record.setMediaType(file.getMediaType());
-            record.setOriginalRgbUrl(file.getRgbUrl());
-            record.setOriginalIrUrl(file.getIrUrl());
+
+            String rgbUrl = file.getRgbUrl();
+            String irUrl = file.getIrUrl();
+            if( rgbUrl != null && rgbUrl.contains("?")) {
+                rgbUrl = rgbUrl.substring(0, rgbUrl.indexOf("?"));
+            }
+            if( irUrl != null && irUrl.contains("?")) {
+                irUrl = irUrl.substring(0, irUrl.indexOf("?"));
+            }
+            file.setRgbUrl(rgbUrl);
+            file.setIrUrl(irUrl);
+            record.setOriginalRgbUrl(rgbUrl);
+            record.setOriginalIrUrl(irUrl);
+
+
             record.setStatus("PROCESSING");
             detectFileRecordMapper.insert(record);
 
