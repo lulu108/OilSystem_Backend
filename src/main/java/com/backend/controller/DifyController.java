@@ -46,6 +46,10 @@ public class DifyController {
                                       @RequestParam("image") MultipartFile image,
                                       @RequestParam(required = false) Integer accountId) {
         String imageUrl = minioService.uploadImage(image);
+
+        if (imageUrl != null && imageUrl.contains("?")) {
+            imageUrl = imageUrl.substring(0, imageUrl.indexOf("?"));
+        }
         SseEmitter emitter = new SseEmitter(0L);
         emitter.onTimeout(emitter::complete);
         emitter.onError(e -> emitter.complete());
