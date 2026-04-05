@@ -176,4 +176,47 @@ public class MinioServiceImpl implements MinioService {
             return "/api/files/" + objectName;
         }
     }
+
+    /**
+     * 获取上传预签名URL
+     *
+     * 生成用于文件上传的预签名URL，支持自定义过期时间。
+     * 适用于需要临时上传权限的场景，增强了接口的灵活性。
+     * 通过安全的过期时间设置，避免了长期有效链接带来的安全隐患。
+     * 返回的URL可直接用于PUT请求，实现文件的快速上传。
+     *
+     * @param objectName MinIO存储桶中的对象名称
+     * @param expirySeconds URL的过期时间，单位为秒；最小值为60秒，最大值为7天
+     * @return 预签名的上传URL
+     * @throws RuntimeException 当预签名URL生成失败时抛出
+     */
+    @Override
+    public String getPresignedPutUrl(String objectName, int expirySeconds) {
+        try {
+            int safeExpirySeconds = normalizeExpirySeconds(expirySeconds);
+            return minioClient.getPresignedObjectUrl(
+                    GetPresignedObjectUrlArgs.builder()
+                            .bucket(bucketName)
+                            .object(objectName)
+                            .method(Method.PUT)
+                            .expiry(safeExpirySeconds, TimeUnit.SECONDS)
+                            .build()
+            );
+        } catch (Exception e) {
+            log.error("获取上传预签名URL失败", e);
+            throw new RuntimeException("获取上传预签名URL失败");
+        }
+    }
+
+    private int normalizeExpirySeconds(int expirySeconds) {
+        int minSeconds = 60;
+        int maxSeconds = (int) TimeUnit.DAYS.toSeconds(7);
+        if (expirySeconds < minSeconds) {
+            return minSeconds;
+        }
+        if (expirySeconds > maxSeconds) {
+            return maxSeconds;
+        }
+        return expirySeconds;
+    }
 }

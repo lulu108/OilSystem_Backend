@@ -16,4 +16,6 @@ public interface MinioService {
     String getFileUrl(String fileName);
 
     String getPresignedUrl(String objectName);
+
+    String getPresignedPutUrl(String objectName, int expirySeconds);
 }
