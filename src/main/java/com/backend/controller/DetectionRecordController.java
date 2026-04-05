@@ -1,0 +1,58 @@
+package com.backend.controller;
+
+import com.backend.commom.Result;
+import com.backend.entity.DetectFileRecord;
+import com.backend.entity.DetectTask;
+import com.backend.service.DetectionRecordService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * @Title: DetectionRecordController
+ * @Author tyuou2
+ * @Package com.backend.controller
+ * @Date 2026/4/5 15:45
+ * @description: 交通工具的检测记录
+ */
+@RestController
+@CrossOrigin
+@RequiredArgsConstructor
+@RequestMapping("/api/detection/record")
+@Tag(name = "检测记录", description = "检测记录查询接口")
+public class DetectionRecordController {
+
+    private final DetectionRecordService detectionRecordService;
+
+    @GetMapping("/all")
+    public Result<List<DetectTask>> getAllTaskRecords(@RequestParam Integer accountId) {
+        if (accountId == null) {
+            return Result.fail(400, "accountId不能为空");
+        }
+        try {
+            List<DetectTask> records = detectionRecordService.getTasksByAccountId(accountId);
+            return Result.success(records);
+        } catch (RuntimeException ex) {
+            return Result.fail(500, "查询任务失败，请稍后重试");
+        }
+    }
+
+    @GetMapping("/files")
+    public Result<List<DetectFileRecord>> getTaskFileRecords(@RequestParam Integer taskId) {
+        if (taskId == null) {
+            return Result.fail(400, "taskId不能为空");
+        }
+        try {
+            List<DetectFileRecord> records = detectionRecordService.getRecordsByTaskId(taskId);
+            return Result.success(records);
+        } catch (RuntimeException ex) {
+            return Result.fail(500, "查询文件记录失败，请稍后重试");
+        }
+    }
+}
