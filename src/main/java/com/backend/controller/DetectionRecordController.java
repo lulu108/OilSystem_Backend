@@ -4,6 +4,7 @@ import com.backend.commom.Result;
 import com.backend.entity.DetectFileRecord;
 import com.backend.entity.DetectTask;
 import com.backend.service.DetectionRecordService;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -11,7 +12,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -32,12 +32,20 @@ public class DetectionRecordController {
     private final DetectionRecordService detectionRecordService;
 
     @GetMapping("/all")
-    public Result<List<DetectTask>> getAllTaskRecords(@RequestParam Integer accountId) {
+    public Result<IPage<DetectTask>> getAllTaskRecords(@RequestParam Integer accountId,
+                                                       @RequestParam Integer pageNum,
+                                                       @RequestParam Integer pageSize) {
         if (accountId == null) {
             return Result.fail(400, "accountId不能为空");
         }
+        if (pageNum == null || pageNum < 1) {
+            return Result.fail(400, "pageNum必须大于等于1");
+        }
+        if (pageSize == null || pageSize < 1) {
+            return Result.fail(400, "pageSize必须大于等于1");
+        }
         try {
-            List<DetectTask> records = detectionRecordService.getTasksByAccountId(accountId);
+            IPage<DetectTask> records = detectionRecordService.getTasksByAccountId(accountId, pageNum, pageSize);
             return Result.success(records);
         } catch (RuntimeException ex) {
             return Result.fail(500, "查询任务失败，请稍后重试");

@@ -1,6 +1,8 @@
 package com.backend.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.backend.entity.DetectFileRecord;
 import com.backend.entity.DetectTask;
 import com.backend.mapper.DetectFileRecordMapper;
@@ -8,7 +10,6 @@ import com.backend.mapper.DetectTaskMapper;
 import com.backend.service.DetectionRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -29,6 +30,15 @@ public class DetectionRecordServiceImpl implements DetectionRecordService {
         return detectTaskMapper.selectList(new LambdaQueryWrapper<DetectTask>()
                 .eq(DetectTask::getAccountId, accountId)
                 .orderByDesc(DetectTask::getCreateTime));
+    }
+
+    @Override
+    public IPage<DetectTask> getTasksByAccountId(Integer accountId, Integer pageNum, Integer pageSize) {
+        Page<DetectTask> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<DetectTask> queryWrapper = new LambdaQueryWrapper<DetectTask>()
+                .eq(DetectTask::getAccountId, accountId)
+                .orderByDesc(DetectTask::getCreateTime);
+        return detectTaskMapper.selectPage(page, queryWrapper);
     }
 
     @Override
