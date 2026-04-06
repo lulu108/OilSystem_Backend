@@ -76,7 +76,7 @@ public class MinioServiceImpl implements MinioService {
                     .stream(file.getInputStream(), file.getSize(), -1)
                     .contentType(file.getContentType())
                     .build());
-
+            System.out.println("文件上传成功: " + fileName);
             return getFileUrl(fileName);
         } catch (Exception e) {
             log.error("图片上传失败", e);

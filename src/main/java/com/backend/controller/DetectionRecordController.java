@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -53,6 +54,20 @@ public class DetectionRecordController {
             return Result.success(records);
         } catch (RuntimeException ex) {
             return Result.fail(500, "查询文件记录失败，请稍后重试");
+        }
+    }
+
+    @GetMapping("/tasks/summary")
+    public Result<String> getTaskSummary(@RequestParam Integer taskId) {
+        if (taskId == null) {
+            return Result.fail(400, "taskId不能为空");
+        }
+        try {
+            String summaryFileUrl = detectionRecordService.getSummaryFileByTaskId(taskId);
+            return Result.success(summaryFileUrl);
+        } catch (RuntimeException ex) {
+            System.out.println("Error generating summary: " + ex.getMessage());
+            return Result.fail(500, "生成任务总结失败，请稍后重试");
         }
     }
 }

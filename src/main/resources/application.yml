@@ -1,4 +1,3 @@
-
 server:
   port: 8080
   address: 0.0.0.0
@@ -102,3 +101,14 @@ dify:
     GraphRAG:
       url: ${DIFY_GRAPHRAG_URL}
       apiKey: ${DIFY_GRAPHRAG_API_KEY}
+    TaskSummary:
+      url: ${DIFY_TASKSUMMARY_URL}
+      apiKey: ${DIFY_TASKSUMMARY_API_KEY}
+
+pdf:
+  font-path: ${PDF_FONT_PATH:}
+  font-family: ${PDF_FONT_FAMILY:}
+
+summary:
+  video-frame-interval-seconds: ${SUMMARY_VIDEO_FRAME_INTERVAL_SECONDS:3}
+  ai-bot-name: ${SUMMARY_AI_BOT_NAME:TaskSummary}

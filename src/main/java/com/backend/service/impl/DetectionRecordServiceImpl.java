@@ -8,6 +8,7 @@ import com.backend.mapper.DetectTaskMapper;
 import com.backend.service.DetectionRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -21,6 +22,7 @@ public class DetectionRecordServiceImpl implements DetectionRecordService {
 
     private final DetectTaskMapper detectTaskMapper;
     private final DetectFileRecordMapper detectFileRecordMapper;
+    private final com.backend.service.TaskSummaryService taskSummaryService;
 
     @Override
     public List<DetectTask> getTasksByAccountId(Integer accountId) {
@@ -34,5 +36,10 @@ public class DetectionRecordServiceImpl implements DetectionRecordService {
         return detectFileRecordMapper.selectList(new LambdaQueryWrapper<DetectFileRecord>()
                 .eq(DetectFileRecord::getTaskId, taskId)
                 .orderByDesc(DetectFileRecord::getCreateTime));
+    }
+
+    @Override
+    public String getSummaryFileByTaskId(Integer taskId) {
+        return taskSummaryService.generateSummary(taskId);
     }
 }

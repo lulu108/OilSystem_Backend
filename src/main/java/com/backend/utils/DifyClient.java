@@ -1,14 +1,20 @@
 package com.backend.utils;
 
 import com.backend.config.DifyConfig;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import okhttp3.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -23,65 +29,131 @@ public class DifyClient {
     private final String responseMode = "streaming";
     private final String user = "linxii";
 
+    private static final OkHttpClient OK_HTTP_CLIENT;
+    private static final ObjectMapper OBJECT_MAPPER;
+    private static final MediaType JSON_MEDIA_TYPE;
+
+    static {
+        OK_HTTP_CLIENT = new OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build();
+        OBJECT_MAPPER = new ObjectMapper();
+        JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
+    }
+
+    /**
+     * 同步发送消息（对外签名不变，调用方无需修改）
+     */
+    /**
+     * 同步发送消息（内部调用流式方法，对外签名不变）
+     */
     public String sendChatMessage(String query, String botName) {
         DifyConfig.BotConfig botConfig = config.getBot(botName);
         if (botConfig == null) {
             throw new IllegalArgumentException("未找到对应的Bot配置: " + botName);
         }
-        String jsonBody = String.format(
-                "{" + "\"inputs\": {}," + "\"query\": \"%s\"," + "\"response_mode\": \"streaming\"," + "\"conversation_id\": \"\"," + "\"user\": \"abc-123\"," + "\"files\": []" + "}", query
-        );
-        okhttp3.MediaType json = okhttp3.MediaType.parse("application/json");
-        RequestBody body = RequestBody.create(jsonBody, json);
-        OkHttpClient client = new OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(0, TimeUnit.SECONDS)
-                .writeTimeout(0, TimeUnit.SECONDS)
-                .retryOnConnectionFailure(true)
-                .build();
-        Request request = new Request.Builder()
-                .url(botConfig.getUrl())
-                .addHeader("Authorization", "Bearer " + botConfig.getApiKey())
-                .post(body)
-                .build();
-        try (Response resp = client.newCall(request).execute()) {
-            if (!resp.isSuccessful() || resp.body() == null) {
-                throw new IOException("HTTP " + resp.code());
+
+        // 1. 准备同步工具：等待异步流式完成、存储结果、存储异常
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<String> resultRef = new AtomicReference<>();
+        AtomicReference<Throwable> errorRef = new AtomicReference<>();
+
+        // 2. 创建一个“空”的 SseEmitter（不需要实际向前端发送数据，仅用于适配流式方法签名）
+        SseEmitter dummyEmitter = new SseEmitter(Long.MAX_VALUE) {
+            @Override
+            public void send(Object object) throws IOException {
+                // 重写 send 方法，不做任何实际发送操作
             }
-            return resp.body().string();
-        } catch (IOException e) {
-            throw new RuntimeException("调用 Dify 失败", e);
+            @Override
+            public void send(SseEventBuilder builder) throws IOException {
+                // 重写 send 方法，不做任何实际发送操作
+            }
+        };
+
+        // 3. 调用已验证正常的 sendChatMessageStream
+        sendChatMessageStream(query, botName, null, dummyEmitter, fullAnswer -> {
+            // 流式完成回调：保存结果并释放锁
+            resultRef.set(fullAnswer);
+            latch.countDown();
+        });
+
+        // 4. 监听 dummyEmitter 的异常（处理网络错误、API错误等）
+        dummyEmitter.onTimeout(() -> {
+            errorRef.set(new IOException("调用 Dify 超时"));
+            latch.countDown();
+        });
+        dummyEmitter.onError(throwable -> {
+            errorRef.set(throwable);
+            latch.countDown();
+        });
+        dummyEmitter.onCompletion(latch::countDown);
+
+        // 5. 等待流式处理完成
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("调用 Dify 被中断", e);
         }
+
+        // 6. 检查异常并返回结果
+        if (errorRef.get() != null) {
+            throw new RuntimeException("调用 Dify 失败", errorRef.get());
+        }
+        return resultRef.get();
     }
 
+    /**
+     * 流式发送消息（对外签名不变，调用方无需修改）
+     */
     public void sendChatMessageStream(String query, String botName, String imageUrl, SseEmitter emitter, java.util.function.Consumer<String> onCompletion) {
         DifyConfig.BotConfig botConfig = config.getBot(botName);
         if (botConfig == null) {
             emitter.completeWithError(new IllegalArgumentException("未找到对应的Bot配置: " + botName));
             return;
         }
-        OkHttpClient client = new OkHttpClient.Builder().connectTimeout(80, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS).retryOnConnectionFailure(true).build();
 
-        String filesPart = "";
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-            filesPart = String.format(", \"files\": [{\"type\": \"image\", \"transfer_method\": \"remote_url\", \"url\": \"%s\"}]", imageUrl);
+        // 1. 安全构建 JSON（解决图片 URL 特殊字符问题）
+        Map<String, Object> requestBodyMap = new HashMap<>();
+        requestBodyMap.put("inputs", new HashMap<>());
+        requestBodyMap.put("query", query);
+        requestBodyMap.put("response_mode", responseMode);
+        requestBodyMap.put("conversation_id", "");
+        requestBodyMap.put("user", user);
+
+        // 动态构建 files 数组
+        Object files;
+        if (imageUrl!= null &&!imageUrl.isEmpty()) {
+            Map<String, String> fileMap = new HashMap<>();
+            fileMap.put("type", "image");
+            fileMap.put("transfer_method", "remote_url");
+            fileMap.put("url", imageUrl);
+            files = new Object[]{fileMap};
         } else {
-            filesPart = ", \"files\": []";
+            files = new Object[0];
+        }
+        requestBodyMap.put("files", files);
+
+        String jsonBody;
+        try {
+            jsonBody = OBJECT_MAPPER.writeValueAsString(requestBodyMap);
+            System.out.println("请求Dify的JSON Body: " + jsonBody);
+        } catch (JsonProcessingException e) {
+            emitter.completeWithError(new RuntimeException("请求体JSON序列化失败", e));
+            return;
         }
 
-        System.out.println("请求Dify的JSON Body: " + String.format("{" + "\"inputs\": {}," + "\"query\": \"%s\"," + "\"response_mode\": \"%s\"," + "\"conversation_id\": \"\"," + "\"user\": \"%s\"%s" + "}",
-                query, responseMode, user, filesPart));
-
-        String jsonBody = String.format("{" + "\"inputs\": {}," + "\"query\": \"%s\"," + "\"response_mode\": \"%s\"," + "\"conversation_id\": \"\"," + "\"user\": \"%s\"%s" + "}",
-                query, responseMode, user, filesPart);
-
+        // 2. 复用全局 OkHttpClient
         Request request = new Request.Builder()
                 .url(botConfig.getUrl())
                 .addHeader("Authorization", "Bearer " + botConfig.getApiKey())
-                .post(RequestBody.create(jsonBody, okhttp3.MediaType.parse("application/json")))
+                .post(RequestBody.create(jsonBody, JSON_MEDIA_TYPE))
                 .build();
 
-        client.newCall(request).enqueue(new Callback() {
+        OK_HTTP_CLIENT.newCall(request).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
                 emitter.completeWithError(e);
@@ -101,23 +173,26 @@ public class DifyClient {
                     StringBuilder dataBuf = new StringBuilder();
                     StringBuilder fullAnswer = new StringBuilder();
 
-                    while ((line = reader.readLine()) != null) {
+                    while ((line = reader.readLine())!= null) {
                         String trimmed = line.trim();
 
                         if (trimmed.isEmpty()) {
-                            if (dataBuf.length() > 0 && !"ping".equalsIgnoreCase(currentEvent)) {
+                            if (dataBuf.length() > 0 &&!"ping".equalsIgnoreCase(currentEvent)) {
                                 String payload = dataBuf.toString();
                                 try {
                                     emitter.send(payload);
-                                    // 尝试解析 message 并聚合 answer
+                                    // 聚合完整回答
                                     try {
-                                        com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload);
+                                        JsonNode node = OBJECT_MAPPER.readTree(payload);
                                         if (node.has("answer")) {
                                             fullAnswer.append(node.get("answer").asText());
                                         }
                                     } catch (Exception ignored) {}
                                 } catch (IllegalStateException ise) {
-                                    break;
+                                    break; // 连接已断开
+                                } catch (IOException e) {
+                                    emitter.completeWithError(e);
+                                    return;
                                 }
                             }
                             currentEvent = null;
@@ -132,26 +207,31 @@ public class DifyClient {
 
                         if (trimmed.startsWith("data:")) {
                             String part = trimmed.substring(5).trim();
-                            if (dataBuf.length() > 0){
+                            if (dataBuf.length() > 0) {
                                 dataBuf.append('\n');
                             }
                             dataBuf.append(part);
-                            continue;
                         }
                     }
 
-                    if (dataBuf.length() > 0 && !"ping".equalsIgnoreCase(currentEvent)) {
+                    // 处理剩余数据
+                    if (dataBuf.length() > 0 &&!"ping".equalsIgnoreCase(currentEvent)) {
                         String payload = dataBuf.toString();
-                        emitter.send(payload);
                         try {
-                            com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload);
-                            if (node.has("answer")) {
-                                fullAnswer.append(node.get("answer").asText());
-                            }
-                        } catch (Exception ignored) {}
+                            emitter.send(payload);
+                            try {
+                                JsonNode node = OBJECT_MAPPER.readTree(payload);
+                                if (node.has("answer")) {
+                                    fullAnswer.append(node.get("answer").asText());
+                                }
+                            } catch (Exception ignored) {}
+                        } catch (IOException e) {
+                            emitter.completeWithError(e);
+                            return;
+                        }
                     }
 
-                    if (onCompletion != null) {
+                    if (onCompletion!= null) {
                         onCompletion.accept(fullAnswer.toString());
                     }
 
