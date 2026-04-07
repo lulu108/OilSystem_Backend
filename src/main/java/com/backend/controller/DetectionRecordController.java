@@ -51,6 +51,16 @@ public class DetectionRecordController {
             return Result.fail(500, "查询任务失败，请稍后重试");
         }
     }
+    @GetMapping("/allTasks")
+    public Result<IPage<DetectTask>> getAllTaskRecordsByAll(@RequestParam Integer pageNum,
+                                                       @RequestParam Integer pageSize) {
+        try {
+            IPage<DetectTask> records = detectionRecordService.getAllTasks(pageNum, pageSize);
+            return Result.success(records);
+        }catch (RuntimeException ex) {
+            return Result.fail(500, "查询任务失败，请稍后重试");
+        }
+    }
 
     @GetMapping("/files")
     public Result<List<DetectFileRecord>> getTaskFileRecords(@RequestParam Integer taskId) {

@@ -28,6 +28,7 @@ public interface DetectionRecordService {
      */
     IPage<DetectTask> getTasksByAccountId(Integer accountId, Integer pageNum, Integer pageSize);
 
+    IPage<DetectTask> getAllTasks(Integer pageNum, Integer pageSize);
     /**
      * 根据任务ID查询该任务的所有文件记录。
      * @param taskId 任务ID

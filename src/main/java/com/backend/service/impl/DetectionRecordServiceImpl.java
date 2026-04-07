@@ -42,6 +42,14 @@ public class DetectionRecordServiceImpl implements DetectionRecordService {
     }
 
     @Override
+    public IPage<DetectTask> getAllTasks(Integer pageNum, Integer pageSize) {
+        Page<DetectTask> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<DetectTask> queryWrapper = new LambdaQueryWrapper<DetectTask>()
+                .orderByDesc(DetectTask::getCreateTime);
+        return detectTaskMapper.selectPage(page, queryWrapper);
+    }
+
+    @Override
     public List<DetectFileRecord> getRecordsByTaskId(Integer taskId) {
         return detectFileRecordMapper.selectList(new LambdaQueryWrapper<DetectFileRecord>()
                 .eq(DetectFileRecord::getTaskId, taskId)
