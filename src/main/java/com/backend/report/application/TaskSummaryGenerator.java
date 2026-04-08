@@ -1,6 +1,6 @@
 package com.backend.report.application;
 
-public interface TaskSummaryService {
+public interface TaskSummaryGenerator {
 
     String generateSummary(Integer taskId);
 }

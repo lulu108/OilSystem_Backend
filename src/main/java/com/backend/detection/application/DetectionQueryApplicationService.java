@@ -1,16 +1,14 @@
 package com.backend.detection.application;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.backend.detection.domain.model.DetectFileRecord;
-import com.backend.detection.domain.model.DetectTask;
 import com.backend.detection.controller.response.DetectionFileResult;
 import com.backend.detection.controller.response.DetectionResultResponse;
-import com.backend.detection.infrastructure.persistence.mapper.DetectFileRecordMapper;
-import com.backend.detection.infrastructure.persistence.mapper.DetectTaskMapper;
+import com.backend.detection.domain.model.DetectFileRecord;
+import com.backend.detection.domain.model.DetectTask;
+import com.backend.detection.domain.repository.DetectFileRecordRepository;
+import com.backend.detection.domain.repository.DetectTaskRepository;
 import com.backend.detection.infrastructure.progress.TaskProgressCache;
-import com.backend.report.application.TaskSummaryService;
+import com.backend.report.application.TaskSummaryGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -19,25 +17,23 @@ import java.util.List;
 @Service
 public class DetectionQueryApplicationService {
 
-    private final DetectTaskMapper detectTaskMapper;
-    private final DetectFileRecordMapper detectFileRecordMapper;
+    private final DetectTaskRepository detectTaskRepository;
+    private final DetectFileRecordRepository detectFileRecordRepository;
     private final TaskProgressCache taskProgressCache;
-    private final TaskSummaryService taskSummaryService;
+    private final TaskSummaryGenerator taskSummaryGenerator;
 
-    public DetectionQueryApplicationService(DetectTaskMapper detectTaskMapper,
-                                            DetectFileRecordMapper detectFileRecordMapper,
+    public DetectionQueryApplicationService(DetectTaskRepository detectTaskRepository,
+                                            DetectFileRecordRepository detectFileRecordRepository,
                                             TaskProgressCache taskProgressCache,
-                                            TaskSummaryService taskSummaryService) {
-        this.detectTaskMapper = detectTaskMapper;
-        this.detectFileRecordMapper = detectFileRecordMapper;
+                                            TaskSummaryGenerator taskSummaryGenerator) {
+        this.detectTaskRepository = detectTaskRepository;
+        this.detectFileRecordRepository = detectFileRecordRepository;
         this.taskProgressCache = taskProgressCache;
-        this.taskSummaryService = taskSummaryService;
+        this.taskSummaryGenerator = taskSummaryGenerator;
     }
 
     public DetectionResultResponse getResult(String batchId) {
-        DetectTask task = detectTaskMapper.selectOne(
-                new LambdaQueryWrapper<DetectTask>().eq(DetectTask::getBatchId, batchId)
-        );
+        DetectTask task = detectTaskRepository.findByBatchId(batchId);
         if (task == null) {
             return null;
         }
@@ -53,9 +49,7 @@ public class DetectionQueryApplicationService {
 
         boolean isBatch = totalCount > 1 || StringUtils.hasText(task.getNotifyEmail());
         if (!isBatch && "COMPLETED".equalsIgnoreCase(task.getStatus())) {
-            DetectFileRecord record = detectFileRecordMapper.selectOne(
-                    new LambdaQueryWrapper<DetectFileRecord>().eq(DetectFileRecord::getTaskId, task.getId())
-            );
+            DetectFileRecord record = detectFileRecordRepository.findFirstByTaskId(task.getId());
             if (record != null) {
                 DetectionFileResult fileResult = new DetectionFileResult();
                 fileResult.setFileName(record.getFileName());
@@ -71,28 +65,19 @@ public class DetectionQueryApplicationService {
     }
 
     public IPage<DetectTask> getTasksByAccountId(Integer accountId, Integer pageNum, Integer pageSize) {
-        Page<DetectTask> page = new Page<>(pageNum, pageSize);
-        LambdaQueryWrapper<DetectTask> queryWrapper = new LambdaQueryWrapper<DetectTask>()
-                .eq(DetectTask::getAccountId, accountId)
-                .orderByDesc(DetectTask::getCreateTime);
-        return detectTaskMapper.selectPage(page, queryWrapper);
+        return detectTaskRepository.pageByAccountId(accountId, pageNum, pageSize);
     }
 
     public IPage<DetectTask> getAllTasks(Integer pageNum, Integer pageSize) {
-        Page<DetectTask> page = new Page<>(pageNum, pageSize);
-        LambdaQueryWrapper<DetectTask> queryWrapper = new LambdaQueryWrapper<DetectTask>()
-                .orderByDesc(DetectTask::getCreateTime);
-        return detectTaskMapper.selectPage(page, queryWrapper);
+        return detectTaskRepository.pageAll(pageNum, pageSize);
     }
 
     public List<DetectFileRecord> getRecordsByTaskId(Integer taskId) {
-        return detectFileRecordMapper.selectList(new LambdaQueryWrapper<DetectFileRecord>()
-                .eq(DetectFileRecord::getTaskId, taskId)
-                .orderByDesc(DetectFileRecord::getCreateTime));
+        return detectFileRecordRepository.listByTaskIdOrderByCreateTimeDesc(taskId);
     }
 
     public String getSummaryFileByTaskId(Integer taskId) {
-        return taskSummaryService.generateSummary(taskId);
+        return taskSummaryGenerator.generateSummary(taskId);
     }
 
     private int resolveFinishedCount(String batchId, DetectTask task) {

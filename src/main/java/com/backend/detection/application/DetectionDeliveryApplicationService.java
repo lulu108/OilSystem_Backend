@@ -1,13 +1,11 @@
 package com.backend.detection.application;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.backend.detection.config.DetectionProperties;
 import com.backend.detection.domain.model.DetectFileRecord;
 import com.backend.detection.domain.model.DetectTask;
+import com.backend.detection.domain.repository.DetectFileRecordRepository;
+import com.backend.detection.domain.repository.DetectTaskRepository;
 import com.backend.detection.infrastructure.messaging.DetectionMessagePublisher;
-import com.backend.detection.infrastructure.persistence.mapper.DetectFileRecordMapper;
-import com.backend.detection.infrastructure.persistence.mapper.DetectTaskMapper;
 import com.backend.detection.mq.DetectionMailMessage;
 import com.backend.detection.mq.DetectionZipMessage;
 import com.backend.storage.infrastructure.minio.MinioService;
@@ -28,21 +26,21 @@ import java.util.zip.ZipOutputStream;
 @Service
 public class DetectionDeliveryApplicationService {
 
-    private final DetectFileRecordMapper detectFileRecordMapper;
-    private final DetectTaskMapper detectTaskMapper;
+    private final DetectFileRecordRepository detectFileRecordRepository;
+    private final DetectTaskRepository detectTaskRepository;
     private final RestTemplate restTemplate;
     private final MinioService minioService;
     private final DetectionMessagePublisher detectionMessagePublisher;
     private final DetectionProperties detectionProperties;
 
-    public DetectionDeliveryApplicationService(DetectFileRecordMapper detectFileRecordMapper,
-                                               DetectTaskMapper detectTaskMapper,
+    public DetectionDeliveryApplicationService(DetectFileRecordRepository detectFileRecordRepository,
+                                               DetectTaskRepository detectTaskRepository,
                                                RestTemplate restTemplate,
                                                MinioService minioService,
                                                DetectionMessagePublisher detectionMessagePublisher,
                                                DetectionProperties detectionProperties) {
-        this.detectFileRecordMapper = detectFileRecordMapper;
-        this.detectTaskMapper = detectTaskMapper;
+        this.detectFileRecordRepository = detectFileRecordRepository;
+        this.detectTaskRepository = detectTaskRepository;
         this.restTemplate = restTemplate;
         this.minioService = minioService;
         this.detectionMessagePublisher = detectionMessagePublisher;
@@ -53,13 +51,11 @@ public class DetectionDeliveryApplicationService {
         if (message == null || message.getTaskId() == null) {
             return;
         }
-        DetectTask task = detectTaskMapper.selectById(message.getTaskId());
+        DetectTask task = detectTaskRepository.findById(message.getTaskId());
         if (task == null) {
             return;
         }
-        List<DetectFileRecord> records = detectFileRecordMapper.selectList(
-                new LambdaQueryWrapper<DetectFileRecord>().eq(DetectFileRecord::getTaskId, message.getTaskId())
-        );
+        List<DetectFileRecord> records = detectFileRecordRepository.listByTaskIdOrderByCreateTimeAsc(message.getTaskId());
         if (CollectionUtils.isEmpty(records)) {
             return;
         }
@@ -71,11 +67,7 @@ public class DetectionDeliveryApplicationService {
 
         String zipObjectName = buildZipObjectName(task);
         String zipUrl = minioService.uploadImage(zipObjectName, zipBytes, "application/zip");
-
-        LambdaUpdateWrapper<DetectTask> update = new LambdaUpdateWrapper<>();
-        update.eq(DetectTask::getId, task.getId())
-                .set(DetectTask::getResultZipUrl, zipUrl);
-        detectTaskMapper.update(null, update);
+        detectTaskRepository.updateResultZipUrl(task.getId(), zipUrl);
 
         if (StringUtils.hasText(message.getNotifyEmail())) {
             DetectionMailMessage mailMessage = new DetectionMailMessage();

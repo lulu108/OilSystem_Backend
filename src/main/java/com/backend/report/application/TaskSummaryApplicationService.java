@@ -5,13 +5,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class TaskSummaryApplicationService {
 
-    private final TaskSummaryService taskSummaryService;
+    private final TaskSummaryGenerator taskSummaryGenerator;
 
-    public TaskSummaryApplicationService(TaskSummaryService taskSummaryService) {
-        this.taskSummaryService = taskSummaryService;
+    public TaskSummaryApplicationService(TaskSummaryGenerator taskSummaryGenerator) {
+        this.taskSummaryGenerator = taskSummaryGenerator;
     }
 
     public String generateSummary(Integer taskId) {
-        return taskSummaryService.generateSummary(taskId);
+        return taskSummaryGenerator.generateSummary(taskId);
     }
 }

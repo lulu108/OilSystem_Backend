@@ -18,7 +18,7 @@ report/
 
 当前核心类：
 
-- [TaskSummaryServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskSummaryServiceImpl.java)
+- [DefaultTaskSummaryGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/report/application/DefaultTaskSummaryGenerator.java)
 - [TaskAiAnalysisServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskAiAnalysisServiceImpl.java)
 - [TaskPdfGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/utils/TaskPdfGenerator.java)
 - [VideoFrameExtractor.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/utils/VideoFrameExtractor.java)
@@ -28,7 +28,7 @@ report/
 
 ```mermaid
 flowchart LR
-    A[DetectionRecordController] --> B[TaskSummaryServiceImpl]
+    A[DetectionRecordController] --> B[DefaultTaskSummaryGenerator]
     B --> C[DetectTaskMapper]
     B --> D[DetectFileRecordMapper]
     B --> E[TaskAiAnalysisServiceImpl]
@@ -40,7 +40,7 @@ flowchart LR
 
 ## 当前问题
 
-- `TaskSummaryServiceImpl` 是典型全流程上帝类
+- `DefaultTaskSummaryGenerator` 是当前报告生成主流程类
 - 查询、媒体处理、AI 分析、Markdown 拼接、PDF 生成、上传全部堆在一个类里
 - 报告能力和检测能力交叉过深
 

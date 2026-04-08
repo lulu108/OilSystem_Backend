@@ -365,7 +365,7 @@ src/main/java/com/backend
 
 - [DetectTaskReport.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/entity/DetectTaskReport.java)
 - [DetectTaskReportMapper.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/mapper/DetectTaskReportMapper.java)
-- [TaskSummaryServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskSummaryServiceImpl.java)
+- [DefaultTaskSummaryGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/report/application/DefaultTaskSummaryGenerator.java)
 - [TaskAiAnalysisServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskAiAnalysisServiceImpl.java)
 - [TaskPdfGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/utils/TaskPdfGenerator.java)
 - [VideoFrameExtractor.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/utils/VideoFrameExtractor.java)
@@ -626,7 +626,7 @@ Controller 只保留：
 
 #### 2.5 总结报告
 
-把 [TaskSummaryServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskSummaryServiceImpl.java) 拆成：
+把 [DefaultTaskSummaryGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/report/application/DefaultTaskSummaryGenerator.java) 拆成：
 
 - `TaskSummaryApplicationService`
 - `TaskSummaryAssembler`

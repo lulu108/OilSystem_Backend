@@ -1,8 +1,8 @@
 package com.backend.ai.application;
 
 import com.backend.ai.domain.model.ChatHistory;
+import com.backend.ai.domain.repository.ChatHistoryRepository;
 import com.backend.ai.infrastructure.dify.DifyClient;
-import com.backend.ai.infrastructure.persistence.mapper.ChatHistoryMapper;
 import com.backend.storage.application.ObjectStorageApplicationService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,21 +12,21 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class ChatApplicationService {
 
     private final DifyClient difyClient;
-    private final ChatHistoryMapper chatHistoryMapper;
+    private final ChatHistoryRepository chatHistoryRepository;
     private final ObjectStorageApplicationService objectStorageApplicationService;
 
     public ChatApplicationService(DifyClient difyClient,
-                                  ChatHistoryMapper chatHistoryMapper,
+                                  ChatHistoryRepository chatHistoryRepository,
                                   ObjectStorageApplicationService objectStorageApplicationService) {
         this.difyClient = difyClient;
-        this.chatHistoryMapper = chatHistoryMapper;
+        this.chatHistoryRepository = chatHistoryRepository;
         this.objectStorageApplicationService = objectStorageApplicationService;
     }
 
     public void streamChat(Integer accountId, String query, String botName, SseEmitter emitter) {
         ChatHistory history = saveInitialHistory(accountId, botName, query, null);
         difyClient.sendChatMessageStream(query, botName, null, emitter,
-                fullResponse -> updateHistoryResponse(history.getId(), fullResponse));
+                fullResponse -> chatHistoryRepository.updateResponse(history.getId(), fullResponse));
     }
 
     public void streamChatWithImage(Integer accountId, String query, String botName, MultipartFile image, SseEmitter emitter) {
@@ -36,7 +36,7 @@ public class ChatApplicationService {
         }
         ChatHistory history = saveInitialHistory(accountId, botName, query, imageUrl);
         difyClient.sendChatMessageStream(query, botName, imageUrl, emitter,
-                fullResponse -> updateHistoryResponse(history.getId(), fullResponse));
+                fullResponse -> chatHistoryRepository.updateResponse(history.getId(), fullResponse));
     }
 
     private ChatHistory saveInitialHistory(Integer accountId, String botName, String query, String imageUrl) {
@@ -47,14 +47,7 @@ public class ChatApplicationService {
                 .imageUrl(imageUrl)
                 .createTime(java.time.LocalDateTime.now())
                 .build();
-        chatHistoryMapper.insert(history);
+        chatHistoryRepository.save(history);
         return history;
-    }
-
-    private void updateHistoryResponse(Long historyId, String fullResponse) {
-        ChatHistory update = new ChatHistory();
-        update.setId(historyId);
-        update.setResponse(fullResponse);
-        chatHistoryMapper.updateById(update);
     }
 }

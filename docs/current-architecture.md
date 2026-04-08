@@ -89,7 +89,7 @@ AI 与媒体处理：
   负责 Dify 流式对话与聊天记录落库
 - [MinioServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/MinioServiceImpl.java)
   负责对象存储与预签名 URL
-- [TaskSummaryServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskSummaryServiceImpl.java)
+- [DefaultTaskSummaryGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/report/application/DefaultTaskSummaryGenerator.java)
   负责汇总任务、调用 AI、生成 PDF、上传结果
 - `TaskAiAnalysisServiceImpl`
   负责 AI 总结分析
@@ -189,7 +189,7 @@ MQ 消费集中在 `listen` 包：
 
 - [DetectionRecordController.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/controller/DetectionRecordController.java)
 - [DetectionRecordServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/DetectionRecordServiceImpl.java)
-- [TaskSummaryServiceImpl.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/service/impl/TaskSummaryServiceImpl.java)
+- [DefaultTaskSummaryGenerator.java](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/java/com/backend/report/application/DefaultTaskSummaryGenerator.java)
 
 能力：
 
