@@ -1,0 +1,29 @@
+package com.backend.account.infrastructure.cache;
+
+import com.backend.utils.Const;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
+
+@Component
+public class VerificationCodeCache {
+
+    private final StringRedisTemplate stringRedisTemplate;
+
+    public VerificationCodeCache(StringRedisTemplate stringRedisTemplate) {
+        this.stringRedisTemplate = stringRedisTemplate;
+    }
+
+    public void save(String email, int code, long timeout, TimeUnit unit) {
+        stringRedisTemplate.opsForValue().set(Const.VERIFY_EMAIL_DATA + email, String.valueOf(code), timeout, unit);
+    }
+
+    public String get(String email) {
+        return stringRedisTemplate.opsForValue().get(Const.VERIFY_EMAIL_DATA + email);
+    }
+
+    public void delete(String email) {
+        stringRedisTemplate.delete(Const.VERIFY_EMAIL_DATA + email);
+    }
+}

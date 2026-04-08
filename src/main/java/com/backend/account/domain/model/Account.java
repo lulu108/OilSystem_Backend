@@ -1,4 +1,4 @@
-package com.backend.entity;
+package com.backend.account.domain.model;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -8,10 +8,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * @version 1.0
- * {@code @description:} 用户
- */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

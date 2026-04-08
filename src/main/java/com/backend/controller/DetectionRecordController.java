@@ -1,9 +1,9 @@
 package com.backend.controller;
 
 import com.backend.commom.Result;
+import com.backend.detection.application.DetectionQueryApplicationService;
 import com.backend.entity.DetectFileRecord;
 import com.backend.entity.DetectTask;
-import com.backend.service.DetectionRecordService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -15,13 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * @Title: DetectionRecordController
- * @Author tyuou2
- * @Package com.backend.controller
- * @Date 2026/4/5 15:45
- * @description: 交通工具的检测记录
- */
 @RestController
 @CrossOrigin
 @RequiredArgsConstructor
@@ -29,7 +22,7 @@ import java.util.List;
 @Tag(name = "检测记录", description = "检测记录查询接口")
 public class DetectionRecordController {
 
-    private final DetectionRecordService detectionRecordService;
+    private final DetectionQueryApplicationService detectionQueryApplicationService;
 
     @GetMapping("/all")
     public Result<IPage<DetectTask>> getAllTaskRecords(@RequestParam Integer accountId,
@@ -44,22 +37,13 @@ public class DetectionRecordController {
         if (pageSize == null || pageSize < 1) {
             return Result.fail(400, "pageSize必须大于等于1");
         }
-        try {
-            IPage<DetectTask> records = detectionRecordService.getTasksByAccountId(accountId, pageNum, pageSize);
-            return Result.success(records);
-        } catch (RuntimeException ex) {
-            return Result.fail(500, "查询任务失败，请稍后重试");
-        }
+        return Result.success(detectionQueryApplicationService.getTasksByAccountId(accountId, pageNum, pageSize));
     }
+
     @GetMapping("/allTasks")
     public Result<IPage<DetectTask>> getAllTaskRecordsByAll(@RequestParam Integer pageNum,
-                                                       @RequestParam Integer pageSize) {
-        try {
-            IPage<DetectTask> records = detectionRecordService.getAllTasks(pageNum, pageSize);
-            return Result.success(records);
-        }catch (RuntimeException ex) {
-            return Result.fail(500, "查询任务失败，请稍后重试");
-        }
+                                                            @RequestParam Integer pageSize) {
+        return Result.success(detectionQueryApplicationService.getAllTasks(pageNum, pageSize));
     }
 
     @GetMapping("/files")
@@ -67,12 +51,7 @@ public class DetectionRecordController {
         if (taskId == null) {
             return Result.fail(400, "taskId不能为空");
         }
-        try {
-            List<DetectFileRecord> records = detectionRecordService.getRecordsByTaskId(taskId);
-            return Result.success(records);
-        } catch (RuntimeException ex) {
-            return Result.fail(500, "查询文件记录失败，请稍后重试");
-        }
+        return Result.success(detectionQueryApplicationService.getRecordsByTaskId(taskId));
     }
 
     @GetMapping("/tasks/summary")
@@ -81,10 +60,8 @@ public class DetectionRecordController {
             return Result.fail(400, "taskId不能为空");
         }
         try {
-            String summaryFileUrl = detectionRecordService.getSummaryFileByTaskId(taskId);
-            return Result.success(summaryFileUrl);
+            return Result.success(detectionQueryApplicationService.getSummaryFileByTaskId(taskId));
         } catch (RuntimeException ex) {
-            System.out.println("Error generating summary: " + ex.getMessage());
             return Result.fail(500, "生成任务总结失败，请稍后重试");
         }
     }

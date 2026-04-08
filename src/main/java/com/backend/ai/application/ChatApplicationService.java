@@ -1,37 +1,39 @@
-package com.backend.service.impl;
+package com.backend.ai.application;
 
-import com.backend.service.DifyService;
-import com.backend.utils.DifyClient;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import com.backend.mapper.ChatHistoryMapper;
 import com.backend.entity.ChatHistory;
+import com.backend.mapper.ChatHistoryMapper;
+import com.backend.storage.application.ObjectStorageApplicationService;
+import com.backend.utils.DifyClient;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-
-/**
- * Dify AI服务实现类
- *
- * @author tyuou2
- * @version 1.0
- */
 @Service
-@RequiredArgsConstructor
-public class DifyServiceImpl implements DifyService {
+public class ChatApplicationService {
 
     private final DifyClient difyClient;
     private final ChatHistoryMapper chatHistoryMapper;
+    private final ObjectStorageApplicationService objectStorageApplicationService;
 
+    public ChatApplicationService(DifyClient difyClient,
+                                  ChatHistoryMapper chatHistoryMapper,
+                                  ObjectStorageApplicationService objectStorageApplicationService) {
+        this.difyClient = difyClient;
+        this.chatHistoryMapper = chatHistoryMapper;
+        this.objectStorageApplicationService = objectStorageApplicationService;
+    }
 
-    @Override
     public void streamChat(Integer accountId, String query, String botName, SseEmitter emitter) {
         ChatHistory history = saveInitialHistory(accountId, botName, query, null);
         difyClient.sendChatMessageStream(query, botName, null, emitter,
                 fullResponse -> updateHistoryResponse(history.getId(), fullResponse));
     }
 
-    @Override
-    public void streamChatWithImage(Integer accountId, String query, String botName, String imageUrl, SseEmitter emitter) {
+    public void streamChatWithImage(Integer accountId, String query, String botName, MultipartFile image, SseEmitter emitter) {
+        String imageUrl = objectStorageApplicationService.uploadImage(image);
+        if (imageUrl != null && imageUrl.contains("?")) {
+            imageUrl = imageUrl.substring(0, imageUrl.indexOf('?'));
+        }
         ChatHistory history = saveInitialHistory(accountId, botName, query, imageUrl);
         difyClient.sendChatMessageStream(query, botName, imageUrl, emitter,
                 fullResponse -> updateHistoryResponse(history.getId(), fullResponse));
@@ -52,7 +54,6 @@ public class DifyServiceImpl implements DifyService {
     private void updateHistoryResponse(Long historyId, String fullResponse) {
         ChatHistory update = new ChatHistory();
         update.setId(historyId);
-        System.out.println(fullResponse);
         update.setResponse(fullResponse);
         chatHistoryMapper.updateById(update);
     }
