@@ -1,6 +1,6 @@
 package com.backend.account.infrastructure.cache;
 
-import com.backend.utils.Const;
+import com.backend.common.util.Const;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 

@@ -1,6 +1,6 @@
 package com.backend.storage.application;
 
-import com.backend.service.MinioService;
+import com.backend.storage.infrastructure.minio.MinioService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 

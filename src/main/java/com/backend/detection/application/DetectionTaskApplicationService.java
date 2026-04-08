@@ -1,15 +1,15 @@
 package com.backend.detection.application;
 
-import com.backend.config.DetectionProperties;
+import com.backend.detection.config.DetectionProperties;
+import com.backend.detection.domain.model.DetectFileRecord;
+import com.backend.detection.domain.model.DetectTask;
+import com.backend.detection.controller.request.DetectionFileInfo;
+import com.backend.detection.controller.request.DetectionSubmitRequest;
 import com.backend.detection.infrastructure.messaging.DetectionMessagePublisher;
+import com.backend.detection.infrastructure.persistence.mapper.DetectFileRecordMapper;
+import com.backend.detection.infrastructure.persistence.mapper.DetectTaskMapper;
 import com.backend.detection.infrastructure.progress.TaskProgressCache;
-import com.backend.entity.DetectFileRecord;
-import com.backend.entity.DetectTask;
-import com.backend.entity.vo.request.DetectionFileInfo;
-import com.backend.entity.vo.request.DetectionSubmitRequest;
-import com.backend.mapper.DetectFileRecordMapper;
-import com.backend.mapper.DetectTaskMapper;
-import com.backend.mq.DetectionTaskMessage;
+import com.backend.detection.mq.DetectionTaskMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 

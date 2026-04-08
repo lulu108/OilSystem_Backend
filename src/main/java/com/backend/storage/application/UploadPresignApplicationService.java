@@ -1,8 +1,8 @@
 package com.backend.storage.application;
 
-import com.backend.entity.vo.request.UploadPresignItemRequest;
-import com.backend.entity.vo.request.UploadPresignRequest;
-import com.backend.entity.vo.response.UploadPresignItemResponse;
+import com.backend.storage.application.dto.UploadPresignItemRequest;
+import com.backend.storage.application.dto.UploadPresignItemResponse;
+import com.backend.storage.application.dto.UploadPresignRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 

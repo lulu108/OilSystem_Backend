@@ -3,7 +3,7 @@ package com.backend.account.controller;
 import com.backend.account.application.PasswordResetApplicationService;
 import com.backend.account.application.RegistrationApplicationService;
 import com.backend.account.application.VerificationCodeApplicationService;
-import com.backend.commom.Result;
+import com.backend.common.response.Result;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -2,7 +2,7 @@ package com.backend.account.controller;
 
 import com.backend.account.application.AccountCredentialApplicationService;
 import com.backend.account.application.AccountProfileApplicationService;
-import com.backend.commom.Result;
+import com.backend.common.response.Result;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;

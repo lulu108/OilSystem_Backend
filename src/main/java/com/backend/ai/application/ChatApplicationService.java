@@ -1,9 +1,9 @@
 package com.backend.ai.application;
 
-import com.backend.entity.ChatHistory;
-import com.backend.mapper.ChatHistoryMapper;
+import com.backend.ai.domain.model.ChatHistory;
+import com.backend.ai.infrastructure.dify.DifyClient;
+import com.backend.ai.infrastructure.persistence.mapper.ChatHistoryMapper;
 import com.backend.storage.application.ObjectStorageApplicationService;
-import com.backend.utils.DifyClient;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;

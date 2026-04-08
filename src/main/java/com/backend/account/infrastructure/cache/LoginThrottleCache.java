@@ -1,7 +1,7 @@
 package com.backend.account.infrastructure.cache;
 
-import com.backend.utils.Const;
-import com.backend.utils.FlowUtils;
+import com.backend.common.util.Const;
+import com.backend.common.util.FlowUtils;
 import org.springframework.stereotype.Component;
 
 @Component

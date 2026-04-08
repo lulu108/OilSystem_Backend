@@ -1,8 +1,8 @@
 package com.backend.detection.infrastructure.python;
 
-import com.backend.config.DetectionProperties;
-import com.backend.entity.dto.DetectionPythonRequest;
-import com.backend.entity.dto.DetectionPythonResponse;
+import com.backend.detection.config.DetectionProperties;
+import com.backend.detection.application.dto.DetectionPythonRequest;
+import com.backend.detection.application.dto.DetectionPythonResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;

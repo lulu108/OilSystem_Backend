@@ -1,18 +1,18 @@
 package com.backend.detection.application;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.backend.detection.application.dto.DetectionPythonRequest;
+import com.backend.detection.application.dto.DetectionPythonResponse;
+import com.backend.detection.application.dto.DetectionPythonResponseData;
+import com.backend.detection.domain.model.DetectFileRecord;
+import com.backend.detection.domain.model.DetectTask;
 import com.backend.detection.infrastructure.messaging.DetectionMessagePublisher;
+import com.backend.detection.infrastructure.persistence.mapper.DetectFileRecordMapper;
+import com.backend.detection.infrastructure.persistence.mapper.DetectTaskMapper;
 import com.backend.detection.infrastructure.progress.TaskProgressCache;
 import com.backend.detection.infrastructure.python.PythonDetectionGateway;
-import com.backend.entity.DetectFileRecord;
-import com.backend.entity.DetectTask;
-import com.backend.entity.dto.DetectionPythonRequest;
-import com.backend.entity.dto.DetectionPythonResponse;
-import com.backend.entity.dto.DetectionPythonResponseData;
-import com.backend.mapper.DetectFileRecordMapper;
-import com.backend.mapper.DetectTaskMapper;
-import com.backend.mq.DetectionTaskMessage;
-import com.backend.mq.DetectionZipMessage;
+import com.backend.detection.mq.DetectionTaskMessage;
+import com.backend.detection.mq.DetectionZipMessage;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 

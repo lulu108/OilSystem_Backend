@@ -1,6 +1,6 @@
 package com.backend.account.infrastructure.security;
 
-import com.backend.utils.JwtUtils;
+import com.backend.common.security.JwtUtils;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 

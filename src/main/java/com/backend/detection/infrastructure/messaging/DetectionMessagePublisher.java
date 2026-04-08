@@ -1,9 +1,9 @@
 package com.backend.detection.infrastructure.messaging;
 
 import com.alibaba.fastjson2.JSON;
-import com.backend.mq.DetectionMailMessage;
-import com.backend.mq.DetectionTaskMessage;
-import com.backend.mq.DetectionZipMessage;
+import com.backend.detection.mq.DetectionMailMessage;
+import com.backend.detection.mq.DetectionTaskMessage;
+import com.backend.detection.mq.DetectionZipMessage;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.stereotype.Component;
 
