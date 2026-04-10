@@ -1,0 +1,75 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  mail:
+    host: localhost
+    username: test
+    password: test
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+  security:
+    jwt:
+      key: testkey
+      expire: 3600
+
+minio:
+  endpoint: http://localhost:9000
+  accessKey: minio
+  secretKey: minio123
+  bucket:
+    name: test
+
+detect:
+  python:
+    rgb-url: http://localhost/detect/rgb
+    fusion-url: http://localhost/detect/fusion
+  batch-max: 5
+  zip-prefix: detect-zip
+
+ai:
+  provider: test
+  doubao:
+    api-key: test
+    api-url: http://localhost
+
+neo4j:
+  uri: bolt://localhost:7687
+  username: test
+  password: test
+  database: testdb
+
+dify:
+  bots:
+    QueryBot:
+      url: http://localhost/dify/query
+      apiKey: test
+    GraphRAG:
+      url: http://localhost/dify/graph
+      apiKey: test
+    TaskSummary:
+      url: http://localhost/dify/summary
+      apiKey: test
+
+pdf:
+  font-path:
+  font-family: sans-serif
+
+summary:
+  video-frame-interval-seconds: 3
+  ai-bot-name: TaskSummary

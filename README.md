@@ -1,6 +1,6 @@
-# DDT Backend
+﻿# DDT Backend
 
-DDT Backend 是一个基于 Spring Boot 3 的后端服务，当前承载了账号认证、AI 对话、检测任务提交与结果查询、批量检测打包、任务总结 PDF 生成，以及 MinIO 文件上传等能力。
+DDT Backend 是一个基于 Spring Boot 3 的后端服务，当前代码已经按业务域拆分为 `account`、`ai`、`common`、`detection`、`report`、`storage` 六个模块。项目主要承载账户认证、检测任务处理、AI 对话、对象存储接入，以及检测报告生成能力。
 
 ## 技术栈
 
@@ -8,7 +8,7 @@ DDT Backend 是一个基于 Spring Boot 3 的后端服务，当前承载了账�
 - Spring Boot 3.5
 - Spring Web
 - Spring Security + JWT
-- MyBatis / MyBatis-Plus
+- MyBatis / MyBatis-Plus / PageHelper
 - MySQL
 - Redis
 - RabbitMQ
@@ -17,41 +17,85 @@ DDT Backend 是一个基于 Spring Boot 3 的后端服务，当前承载了账�
 - Dify / 豆包 AI 接入
 - iText PDF / OpenHTMLToPDF
 - JavaCV / JCodec
+- Neo4j Java Driver
 
-## 核心能力
-
-- 用户注册、登录、邮箱验证码、密码重置
-- JWT 鉴权与用户资料维护
-- MinIO 预签名上传 URL 生成
-- 检测任务提交、进度查询、结果查询
-- 批量检测结果压缩打包并邮件通知
-- Dify 文本/图像对话流式输出
-- 检测任务 AI 总结与 PDF 报告生成
-
-## 目录概览
+## 当前代码结构
 
 ```text
 src/main/java/com/backend
-  config/        Spring 与基础设施配置
-  controller/    HTTP 接口
-  entity/        实体、DTO、VO
-  filter/        JWT/CORS 过滤器
-  listen/        RabbitMQ 消费者
-  mapper/        MyBatis / MyBatis-Plus Mapper
-  mq/            MQ 消息体
-  service/       业务服务接口与实现
-  utils/         工具类与第三方封装
-
-src/main/resources
-  application.yml
-  fonts/
-
-docs/
-  current-architecture.md
-  refactor-plan.md
+  DdtBackendApplication.java
+  account/
+    application/
+    controller/
+    domain/
+    infrastructure/
+  ai/
+    application/
+    config/
+    controller/
+    domain/
+    infrastructure/
+  common/
+    config/
+    response/
+    security/
+    util/
+  detection/
+    application/
+    config/
+    controller/
+    domain/
+    infrastructure/
+    mq/
+  report/
+    application/
+    config/
+    domain/
+    infrastructure/
+  storage/
+    application/
+    config/
+    controller/
+    infrastructure/
 ```
 
-## 运行前准备
+### 模块职责
+
+- `account`：登录、注册、验证码、密码重置、账户资料、头像上传、密码修改。
+- `ai`：Dify / 豆包对话接入、聊天记录持久化。
+- `common`：全局配置、安全过滤器、统一响应、通用工具。
+- `detection`：检测任务提交、进度查询、结果查询、异步消费、邮件通知、Python 检测调用。
+- `report`：任务总结、AI 分析、PDF 渲染与报告落库。
+- `storage`：MinIO 上传、预签名 URL、对象存储封装。
+
+## 文档索引
+
+- [总体架构](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/architecture-overview.md)
+- [当前架构分析](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/current-architecture.md)
+- [重构方案](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/refactor-plan.md)
+- [公共与安全模块](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/common-and-security.md)
+- [账户模块](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/auth-and-account.md)
+- [检测模块](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/detection.md)
+- [报告模块](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/report.md)
+- [AI 模块](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/ai.md)
+- [存储模块](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/storage.md)
+
+## 配置方式
+
+当前项目直接从 [application.yml](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/src/main/resources/application.yml) 读取配置，不再依赖环境变量。你现在维护的是单一主配置文件，启动前需要确认以下外部服务地址和凭证可用：
+
+- `spring.datasource`：MySQL
+- `spring.data.redis`：Redis
+- `spring.rabbitmq`：RabbitMQ
+- `spring.mail`：SMTP 邮件服务
+- `minio`：MinIO
+- `detect.python`：Python 检测服务
+- `ai.doubao`：豆包接口
+- `dify.bots`：Dify Bot 地址与 Key
+- `neo4j`：Neo4j 图数据库
+- `summary` / `pdf`：报告生成相关参数
+
+## 外部依赖
 
 项目运行依赖以下外部服务：
 
@@ -59,69 +103,17 @@ docs/
 - Redis
 - RabbitMQ
 - MinIO
-- Dify Bot 配置
+- SMTP 邮件服务
+- Python 检测服务
+- Dify 或豆包 AI 服务
 - 可选：Neo4j
-- 可选：检测 Python 服务
 
-`src/main/resources/application.yml` 中大部分配置通过环境变量注入，至少需要准备以下变量：
+其中：
 
-```text
-DB_HOST
-DB_PORT
-DB_NAME
-DB_USERNAME
-DB_PASSWORD
-
-REDIS_HOST
-REDIS_PORT
-REDIS_PASSWORD
-
-RABBITMQ_HOST
-RABBITMQ_PORT
-RABBITMQ_USERNAME
-RABBITMQ_PASSWORD
-
-MINIO_ENDPOINT
-MINIO_ACCESS_KEY
-MINIO_SECRET_KEY
-MINIO_BUCKET_NAME
-
-JWT_KEY
-JWT_EXPIRE
-
-MAIL_HOST
-MAIL_USERNAME
-MAIL_PASSWORD
-
-DETECT_PYTHON_RGB_URL
-DETECT_PYTHON_FUSION_URL
-
-AI_PROVIDER
-DOUBAO_API_KEY
-DOUBAO_API_URL
-
-DIFY_QUERYBOT_URL
-DIFY_QUERYBOT_API_KEY
-DIFY_GRAPHRAG_URL
-DIFY_GRAPHRAG_API_KEY
-DIFY_TASKSUMMARY_URL
-DIFY_TASKSUMMARY_API_KEY
-```
-
-可选配置：
-
-```text
-NEO4J_URI
-NEO4J_USERNAME
-NEO4J_PASSWORD
-NEO4J_DATABASE
-
-PDF_FONT_PATH
-PDF_FONT_FAMILY
-SUMMARY_VIDEO_FRAME_INTERVAL_SECONDS
-DETECT_BATCH_MAX
-DETECT_ZIP_PREFIX
-```
+- `MySQL`、`Redis`、`RabbitMQ`、`MinIO` 是后端运行的基础依赖。
+- `Python 检测服务` 只影响检测任务执行链路。
+- `Dify / 豆包` 只影响 AI 对话和任务总结能力。
+- `Neo4j` 当前属于扩展依赖，不是所有接口的硬前置条件。
 
 ## 启动方式
 
@@ -152,25 +144,26 @@ java -jar target/DDT_backend-0.0.1-SNAPSHOT.jar
 ./mvnw test
 ```
 
-只运行任务总结 PDF 测试：
+只运行 PDF 相关测试：
 
 ```bash
 ./mvnw -Dtest=TaskPdfGeneratorTest test
 ```
 
-## 接口入口
+注意：当前测试并不完全隔离外部依赖，RabbitMQ 等服务未启动时，集成测试可能失败或阻塞。
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- Knife4j: `http://localhost:8080/doc.html`
+## 主要接口
 
-认证相关接口：
+### 账户模块
 
-- `POST /auth/login`
 - `GET /auth/askcode`
 - `POST /auth/register`
 - `POST /auth/reset_password`
+- `POST /auth/login`
+- `POST /account/updatePassword`
+- `POST /account/uploadAvatar`
 
-检测相关接口：
+### 检测模块
 
 - `POST /api/detection/submit`
 - `GET /api/detection/result/{batchId}`
@@ -179,34 +172,22 @@ java -jar target/DDT_backend-0.0.1-SNAPSHOT.jar
 - `GET /api/detection/record/files`
 - `GET /api/detection/record/tasks/summary`
 
-文件与 AI 接口：
+### 存储与 AI 模块
 
 - `POST /api/minio/presigned-put`
 - `POST /dify/chat/stream`
 - `POST /dify/chat/image/stream`
 
-## 当前架构说明
+## 文档入口
 
-当前仓库已经具备完整业务能力，但仍然是单模块、按技术层平铺组织。继续增加业务时，控制器、服务、工具类和基础设施代码会持续耦合。
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Knife4j: `http://localhost:8080/doc.html`
 
-更详细的结构分析见：
+## 当前状态说明
 
-- [architecture-overview.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/architecture-overview.md)
-- [current-architecture.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/current-architecture.md)
-- [refactor-plan.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/refactor-plan.md)
+当前仓库已经完成第一轮按业务域拆分，但依然处于重构中段：
 
-模块级文档见：
-
-- [common-and-security.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/common-and-security.md)
-- [auth-and-account.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/auth-and-account.md)
-- [detection.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/detection.md)
-- [report.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/report.md)
-- [ai.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/ai.md)
-- [storage.md](D:/codeProjects/ModelEngine-Groupnexent/DDT_Backend/docs/modules/storage.md)
-
-## 已知问题
-
-- `pom.xml` 中存在重复依赖与平台绑定依赖，后续需要清理
-- 当前包结构按技术层平铺，不利于按业务域扩展
-- MQ、MinIO、AI、PDF、检测流程耦合在同一应用模块中
-- README 之外的部分项目说明仍散落在 `prompt/`、`.ai/` 等目录
+- 目录结构已从旧的技术层平铺转向模块化。
+- 外部依赖仍然较多，测试隔离不完整。
+- 文档已拆分到 `docs/` 和各模块说明文件，但仍需要持续同步代码演进。
+- `pom.xml` 中还存在后续可清理项，例如平台绑定依赖与重复能力。

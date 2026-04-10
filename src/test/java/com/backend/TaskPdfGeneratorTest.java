@@ -1,7 +1,7 @@
 package com.backend;
 
-import com.backend.config.PdfProperties;
-import com.backend.utils.TaskPdfGenerator;
+import com.backend.report.config.PdfProperties;
+import com.backend.report.infrastructure.renderer.TaskPdfGenerator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 

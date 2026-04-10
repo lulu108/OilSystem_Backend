@@ -5,6 +5,7 @@ import com.backend.account.domain.repository.AccountRepository;
 import com.backend.account.domain.service.AccountDomainService;
 import com.backend.account.domain.service.PasswordPolicyService;
 import com.backend.account.domain.service.VerificationCodeDomainService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -41,6 +42,7 @@ public class RegistrationApplicationService {
         if (accountRepository.existsByEmail(email)) {
             return "邮箱已被注册";
         }
+
         Account account = accountDomainService.createAccount(
                 accountNumber,
                 username,
@@ -48,9 +50,18 @@ public class RegistrationApplicationService {
                 email,
                 role
         );
-        if (!accountRepository.save(account)) {
-            return "内部错误，注册失败";
+
+        try {
+            if (!accountRepository.save(account)) {
+                return "注册失败，请稍后重试";
+            }
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMessage() != null && ex.getMessage().contains("account_number")) {
+                return "accountNumber 超出数据库字段长度限制";
+            }
+            return "注册失败，请稍后重试";
         }
+
         verificationCodeApplicationService.clearCode(email);
         return null;
     }
