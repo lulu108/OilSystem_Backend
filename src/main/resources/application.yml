@@ -1,0 +1,114 @@
+server:
+  port: 8080
+  address: 0.0.0.0
+
+spring:
+  mvc:
+    async:
+      request-timeout: 0  # 0表示不限时
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: dbuser
+    password: Hxs170915
+    url: jdbc:mysql://113.47.144.200:33060/ddt
+  mail:
+    host: smtp.163.com
+    username: 17669457163@163.com
+    password: ZQV5g6Aa44jdpwqx
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+  rabbitmq:
+    host: 113.47.144.200
+    port: 5672
+    username: guest
+    password: guest
+  security:
+    filter:
+      order: -100
+    jwt:
+      key: abcdefghijk
+      expire: 7
+  data:
+    redis:
+      host: 113.47.144.200
+      port: 6379
+      password: 123456
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  config-location: classpath:mybatis-config.xml
+
+# springdoc-openapi 配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: "default"
+      paths-to-match: "/**"
+      packages-to-scan: com.backend.controller
+
+# knife4j 接口文档增强配置
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+pagehelper:
+  propertyName: propertyValue
+  reasonable: false
+  defaultCount: true
+
+minio:
+  endpoint: http://113.47.144.200:9005
+  accessKey: name
+  secretKey: password
+  bucket:
+    name: ddtimage
+
+detect:
+  python:
+    rgb-url: http://127.0.0.1:5000/detect
+    fusion-url: http://127.0.0.1:5001/detect
+  batch-max: 50
+  zip-prefix: detect-zip
+
+ai:
+  provider: doubao
+  doubao:
+    api-key: c009beb6-7446-4533-b5ea-d8df4adbb7c2
+    api-url: https://ark.cn-beijing.volces.com/api/v3/chat/completions
+
+neo4j:
+  uri: bolt://localhost:7687
+  username: neo4j
+  password: Hxs170915
+  database: neo4j
+
+dify:
+  bots:
+    LanguageQueryBot:
+      url: http://127.0.0.1/v1/chat-messages
+      apiKey: app-tCQskvgnaIhZ9EcugWVVXRRV
+    ImageQueryBot:
+      url: http://127.0.0.1/v1/chat-messages
+      apiKey: app-2fr5Oy2GxwttjC7mSCalEmHR
+    TaskSummary:
+      url: http://127.0.0.1/v1/chat-messages
+      apiKey: app-tCQskvgnaIhZ9EcugWVVXRRV
+
+pdf:
+  font-path:
+  font-family: Source Han Sans SC
+
+summary:
+  video-frame-interval-seconds: 3
+  ai-bot-name: TaskSummary
