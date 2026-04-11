@@ -54,7 +54,7 @@ springdoc:
   group-configs:
     - group: "default"
       paths-to-match: "/**"
-      packages-to-scan: com.backend.controller
+      packages-to-scan: com.backend
 
 # knife4j 接口文档增强配置
 knife4j:
