@@ -89,8 +89,11 @@ public class TaskPdfGenerator {
                 "img.math-block-img{display:block;max-width:none;border:none;margin:0 auto;}" +
                 "table{width:100%;border-collapse:collapse;}" +
                 "th,td{border:1px solid #ddd;padding:6px;vertical-align:top;}" +
-                "pre{white-space:pre-wrap;background:#f7f7f7;padding:10px;border-radius:4px;}" +
-                "code{font-family:'" + safeFontFamily() + "', monospace;background:#f7f7f7;padding:1px 4px;border-radius:3px;}" +
+                "pre{white-space:pre-wrap;background:#f7f7f7;padding:12px 14px;border-radius:4px;line-height:1.65;" +
+                "font-family:'Courier New','Consolas','Liberation Mono',monospace;margin:12px 0;}" +
+                "pre code{display:block;background:transparent;padding:0;border-radius:0;line-height:1.65;" +
+                "font-family:'Courier New','Consolas','Liberation Mono',monospace;font-size:12px;}" +
+                "code{font-family:'Courier New','Consolas','Liberation Mono',monospace;background:#f7f7f7;padding:1px 4px;border-radius:3px;}" +
                 ".math-block{margin:12px 0;padding:10px 12px;background:#fafafa;text-align:center;}" +
                 ".math-fallback{font-family:'" + safeFontFamily() + "', monospace;background:transparent;padding:0;}";
         return "<!DOCTYPE html><html><head><meta charset='utf-8'/>" +
