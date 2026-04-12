@@ -5,6 +5,10 @@ import com.backend.report.infrastructure.renderer.TaskPdfGenerator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 public class TaskPdfGeneratorTest {
 
     @Test
@@ -23,7 +27,30 @@ public class TaskPdfGeneratorTest {
         properties.setFontFamily("sans-serif");
         TaskPdfGenerator generator = new TaskPdfGenerator(properties);
 
-        String markdown = """
+        String markdown = complexMarkdown();
+
+        byte[] pdf = generator.generatePdf(markdown);
+        Assertions.assertNotNull(pdf);
+        Assertions.assertTrue(pdf.length > 100);
+    }
+
+    @Test
+    void writesComplexMarkdownPdfForManualInspection() throws IOException {
+        PdfProperties properties = new PdfProperties();
+        properties.setFontFamily("sans-serif");
+        TaskPdfGenerator generator = new TaskPdfGenerator(properties);
+
+        byte[] pdf = generator.generatePdf(complexMarkdown());
+        Path output = Path.of("target", "manual-check", "report-render-sample.pdf");
+        Files.createDirectories(output.getParent());
+        Files.write(output, pdf);
+
+        Assertions.assertTrue(Files.exists(output));
+        Assertions.assertTrue(Files.size(output) > 100);
+    }
+
+    private String complexMarkdown() {
+        return """
                 # 检测任务总结报告
 
                 ## AI分析结论
@@ -50,9 +77,5 @@ public class TaskPdfGeneratorTest {
                 F_1 = \\frac{2PR}{P+R}
                 \\]
                 """;
-
-        byte[] pdf = generator.generatePdf(markdown);
-        Assertions.assertNotNull(pdf);
-        Assertions.assertTrue(pdf.length > 100);
     }
 }
