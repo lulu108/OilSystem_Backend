@@ -9,14 +9,23 @@ import com.vladsch.flexmark.html.HtmlRenderer;
 import com.vladsch.flexmark.parser.Parser;
 import com.vladsch.flexmark.parser.ParserEmulationProfile;
 import com.vladsch.flexmark.util.data.MutableDataSet;
+import org.scilab.forge.jlatexmath.TeXConstants;
+import org.scilab.forge.jlatexmath.TeXFormula;
+import org.scilab.forge.jlatexmath.TeXIcon;
 import org.apache.commons.io.FileUtils;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Insets;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.util.Base64;
 import java.util.List;
+import javax.imageio.ImageIO;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,6 +40,8 @@ public class TaskPdfGenerator {
     private static final Pattern BLOCK_BRACKET_MATH = Pattern.compile("(?s)\\\\\\[\\s*(.+?)\\s*\\\\\\]");
     private static final Pattern INLINE_DOLLAR_MATH = Pattern.compile("(?<!\\\\)\\$(?!\\$)(.+?)(?<!\\\\)\\$");
     private static final Pattern INLINE_BRACKET_MATH = Pattern.compile("(?s)\\\\\\((.+?)\\\\\\)");
+    private static final int INLINE_MATH_SIZE = 18;
+    private static final int BLOCK_MATH_SIZE = 22;
 
     private final PdfProperties pdfProperties;
     private final Parser parser;
@@ -74,13 +85,14 @@ public class TaskPdfGenerator {
                 "h1,h2,h3{margin:16px 0 8px;}" +
                 "p,ul,ol{margin:10px 0;}" +
                 "img{max-width:100%;height:auto;border:1px solid #eee;margin:6px 0;}" +
+                "img.math-inline-img{display:inline-block;vertical-align:middle;border:none;margin:0 2px;}" +
+                "img.math-block-img{display:block;max-width:none;border:none;margin:0 auto;}" +
                 "table{width:100%;border-collapse:collapse;}" +
                 "th,td{border:1px solid #ddd;padding:6px;vertical-align:top;}" +
                 "pre{white-space:pre-wrap;background:#f7f7f7;padding:10px;border-radius:4px;}" +
                 "code{font-family:'" + safeFontFamily() + "', monospace;background:#f7f7f7;padding:1px 4px;border-radius:3px;}" +
-                ".math-block{margin:12px 0;padding:10px 12px;border-left:3px solid #999;background:#fafafa;}" +
-                ".math-block .math-title{display:block;margin-bottom:6px;font-weight:600;}" +
-                ".math-block code,.math-inline{background:transparent;padding:0;}";
+                ".math-block{margin:12px 0;padding:10px 12px;background:#fafafa;text-align:center;}" +
+                ".math-fallback{font-family:'" + safeFontFamily() + "', monospace;background:transparent;padding:0;}";
         return "<!DOCTYPE html><html><head><meta charset='utf-8'/>" +
                 "<style>" + css + "</style></head><body>" + body + "</body></html>";
     }
@@ -117,7 +129,35 @@ public class TaskPdfGenerator {
         String rewritten = replacePattern(content, BLOCK_DOLLAR_MATH, true);
         rewritten = replacePattern(rewritten, BLOCK_BRACKET_MATH, true);
         rewritten = replacePattern(rewritten, INLINE_BRACKET_MATH, false);
-        return replacePattern(rewritten, INLINE_DOLLAR_MATH, false);
+        rewritten = replacePattern(rewritten, INLINE_DOLLAR_MATH, false);
+        return rewriteStandaloneMathLines(rewritten);
+    }
+
+    private String rewriteStandaloneMathLines(String content) {
+        StringBuilder result = new StringBuilder();
+        for (String line : content.split("\n", -1)) {
+            String trimmed = line.trim();
+            if (looksLikeStandaloneMath(trimmed)) {
+                result.append(toMathBlock(trimmed)).append('\n');
+            } else {
+                result.append(line).append('\n');
+            }
+        }
+        return result.toString();
+    }
+
+    private boolean looksLikeStandaloneMath(String line) {
+        if (line.isEmpty()) {
+            return false;
+        }
+        if (line.startsWith("#") || line.startsWith("-") || line.startsWith("*")
+                || line.startsWith(">") || line.startsWith("|")) {
+            return false;
+        }
+        boolean hasLatexToken = line.contains("\\") || line.contains("^") || line.contains("_");
+        boolean hasMathOperator = line.contains("=") || line.contains("+")
+                || line.contains("-") || line.contains("/");
+        return hasLatexToken && hasMathOperator;
     }
 
     private String replacePattern(String content, Pattern pattern, boolean block) {
@@ -133,13 +173,44 @@ public class TaskPdfGenerator {
     }
 
     private String toMathBlock(String math) {
-        return "\n<div class=\"math-block\"><span class=\"math-title\">公式</span><code>" +
-                escapeHtml(math) +
-                "</code></div>\n";
+        String imageTag = renderMathImageTag(math, true);
+        return "\n<div class=\"math-block\">" + imageTag + "</div>\n";
     }
 
     private String toMathInline(String math) {
-        return "<code class=\"math-inline\">" + escapeHtml(math) + "</code>";
+        return renderMathImageTag(math, false);
+    }
+
+    private String renderMathImageTag(String math, boolean block) {
+        try {
+            String dataUri = renderFormulaToDataUri(math, block);
+            String cssClass = block ? "math-block-img" : "math-inline-img";
+            return "<img class='" + cssClass + "' alt='formula' src='" + dataUri + "' />";
+        } catch (Exception ex) {
+            return "<code class=\"math-fallback\">" + escapeHtml(math) + "</code>";
+        }
+    }
+
+    private String renderFormulaToDataUri(String math, boolean block) throws IOException {
+        TeXFormula formula = new TeXFormula(math);
+        TeXIcon icon = formula.createTeXIcon(TeXConstants.STYLE_DISPLAY, block ? BLOCK_MATH_SIZE : INLINE_MATH_SIZE);
+        icon.setInsets(new Insets(2, 2, 2, 2));
+
+        BufferedImage image = new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+            graphics.setColor(Color.BLACK);
+            icon.paintIcon(null, graphics, 0, 0);
+        } finally {
+            graphics.dispose();
+        }
+
+        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            ImageIO.write(image, "png", outputStream);
+            return "data:image/png;base64," + Base64.getEncoder().encodeToString(outputStream.toByteArray());
+        }
     }
 
     private String escapeHtml(String text) {
@@ -179,7 +250,7 @@ public class TaskPdfGenerator {
     private String safeFontFamily() {
         String fontFamily = pdfProperties.getFontFamily();
         if (fontFamily == null || fontFamily.isBlank()) {
-            return "sans-serif";
+            return "Source Han Sans SC";
         }
         return fontFamily;
     }
