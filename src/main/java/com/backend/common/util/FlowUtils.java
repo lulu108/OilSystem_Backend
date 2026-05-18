@@ -1,9 +1,12 @@
 package com.backend.common.util;
 
-import jakarta.annotation.Resource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 /**
  * 流量控制工具类
@@ -21,8 +24,12 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class FlowUtils {
 
-    @Resource
-    StringRedisTemplate template;
+    private final StringRedisTemplate template;
+    private final Map<String, Long> memoryLimits = new ConcurrentHashMap<>();
+
+    public FlowUtils(ObjectProvider<StringRedisTemplate> templateProvider) {
+        this.template = templateProvider.getIfAvailable();
+    }
 
     /**
      * 执行单次限制检查
@@ -40,12 +47,23 @@ public class FlowUtils {
     public boolean limitOnceCheck(String key, int blockTime) {
         //这个函数是检查是否在指定时间内只允许一次操作
 
-        if(Boolean.TRUE.equals(template.hasKey(key))){
+        if (template != null) {
+            if(Boolean.TRUE.equals(template.hasKey(key))){
+                return false;
+            }
+            else{
+                template.opsForValue().set(key, "", blockTime, TimeUnit.SECONDS);
+                return true;
+            }
+        }
+
+        long now = Instant.now().toEpochMilli();
+        Long expiresAt = memoryLimits.get(key);
+        if (expiresAt != null && expiresAt > now) {
             return false;
         }
-        else{
-            template.opsForValue().set(key, "", blockTime, TimeUnit.SECONDS);
-            return true;
-        }
+        memoryLimits.put(key, now + TimeUnit.SECONDS.toMillis(blockTime));
+        memoryLimits.entrySet().removeIf(entry -> entry.getValue() <= now);
+        return true;
     }
 }

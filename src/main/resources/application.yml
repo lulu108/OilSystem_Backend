@@ -2,35 +2,17 @@ server:
   port: 8080
   address: 0.0.0.0
 
+spring:
+  profiles:
+    active: dev
 
-ai:
-  provider: doubao
-  doubao:
-    api-key: c009beb6-7446-4533-b5ea-d8df4adbb7c2
-    api-url: https://ark.cn-beijing.volces.com/api/v3/chat/completions
-
-neo4j:
-  uri: bolt://localhost:7687
-  username: neo4j
-  password: Hxs170915
-  database: neo4j
-
-dify:
-  bots:
-    LanguageQueryBot:
-      url: http://127.0.0.1/v1/chat-messages
-      apiKey: app-tCQskvgnaIhZ9EcugWVVXRRV
-    ImageQueryBot:
-      url: http://127.0.0.1/v1/chat-messages
-      apiKey: app-2fr5Oy2GxwttjC7mSCalEmHR
-    TaskSummary:
-      url: http://127.0.0.1/v1/chat-messages
-      apiKey: app-tCQskvgnaIhZ9EcugWVVXRRV
-
-pdf:
-  font-path:
-  font-family: Source Han Sans SC
-
-summary:
-  video-frame-interval-seconds: 3
-  ai-bot-name: TaskSummary
+oilfield:
+  mq-enabled: false
+  mail-enabled: false
+  redis-enabled: false
+  minio-enabled: false
+  neo4j-enabled: false
+  dify-enabled: false
+  detection-enabled: false
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

@@ -1,7 +1,7 @@
 package com.backend.report.infrastructure.gateway;
 
 import com.backend.report.config.TaskSummaryProperties;
-import com.backend.ai.infrastructure.dify.DifyClient;
+import com.backend.ai.domain.service.AiChatClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -20,21 +20,21 @@ import java.io.StringReader;
 @RequiredArgsConstructor
 public class TaskAiAnalysisServiceImpl implements TaskAiAnalysisService {
 
-    private final DifyClient difyClient;
+    private final AiChatClient aiChatClient;
     private final TaskSummaryProperties summaryProperties;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
     public String analyzeImageScenes(String sceneJson, boolean multiScene) {
         String prompt = buildImagePrompt(sceneJson, multiScene);
-        String response = difyClient.sendChatMessage(prompt, summaryProperties.getAiBotName());
+        String response = aiChatClient.sendChatMessage(prompt, summaryProperties.getAiBotName());
         return parseStreamingAnswer(response);
     }
 
     @Override
     public String analyzeVideoFrames(String frameJson) {
         String prompt = buildVideoPrompt(frameJson);
-        String response = difyClient.sendChatMessage(prompt, summaryProperties.getAiBotName());
+        String response = aiChatClient.sendChatMessage(prompt, summaryProperties.getAiBotName());
         return parseStreamingAnswer(response);
     }
 

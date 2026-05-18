@@ -1,7 +1,7 @@
 package com.backend.account.application;
 
 import com.backend.account.infrastructure.cache.LoginThrottleCache;
-import com.backend.account.infrastructure.cache.VerificationCodeCache;
+import com.backend.account.infrastructure.cache.VerificationCodeStore;
 import com.backend.account.infrastructure.messaging.VerifyCodeSender;
 import org.springframework.stereotype.Service;
 
@@ -12,14 +12,14 @@ import java.util.concurrent.TimeUnit;
 public class VerificationCodeApplicationService {
 
     private final LoginThrottleCache loginThrottleCache;
-    private final VerificationCodeCache verificationCodeCache;
+    private final VerificationCodeStore verificationCodeStore;
     private final VerifyCodeSender verifyCodeSender;
 
     public VerificationCodeApplicationService(LoginThrottleCache loginThrottleCache,
-                                              VerificationCodeCache verificationCodeCache,
+                                              VerificationCodeStore verificationCodeStore,
                                               VerifyCodeSender verifyCodeSender) {
         this.loginThrottleCache = loginThrottleCache;
-        this.verificationCodeCache = verificationCodeCache;
+        this.verificationCodeStore = verificationCodeStore;
         this.verifyCodeSender = verifyCodeSender;
     }
 
@@ -30,16 +30,16 @@ public class VerificationCodeApplicationService {
             }
             int code = new Random().nextInt(89999) + 100000;
             verifyCodeSender.send(type, email, code);
-            verificationCodeCache.save(email, code, 1, TimeUnit.MINUTES);
+            verificationCodeStore.save(email, code, 1, TimeUnit.MINUTES);
             return null;
         }
     }
 
     public String getStoredCode(String email) {
-        return verificationCodeCache.get(email);
+        return verificationCodeStore.get(email);
     }
 
     public void clearCode(String email) {
-        verificationCodeCache.delete(email);
+        verificationCodeStore.delete(email);
     }
 }

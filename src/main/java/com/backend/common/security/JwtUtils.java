@@ -8,7 +8,7 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.Claim;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import jakarta.annotation.Resource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.GrantedAuthority;
@@ -20,6 +20,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 /**
  * JWT令牌工具类
@@ -43,8 +44,12 @@ public class JwtUtils {
     @Value("${spring.security.jwt.expire}")  // 修正为实际路径
     int expire;
 
-    @Resource
-    StringRedisTemplate template;
+    private final StringRedisTemplate template;
+    private final Map<String, Long> memoryBlacklist = new ConcurrentHashMap<>();
+
+    public JwtUtils(ObjectProvider<StringRedisTemplate> templateProvider) {
+        this.template = templateProvider.getIfAvailable();
+    }
     /**
      * 使JWT令牌失效
      *
@@ -90,7 +95,12 @@ public class JwtUtils {
         }
         Date now = new Date();
         long expire= Math.max(time.getTime()-now.getTime(),0);
-        template.opsForValue().set(Const.JWT_BLACK_LIST+uuid,"",expire, TimeUnit.MILLISECONDS);
+        if (template != null) {
+            template.opsForValue().set(Const.JWT_BLACK_LIST+uuid,"",expire, TimeUnit.MILLISECONDS);
+        } else {
+            memoryBlacklist.put(uuid, now.getTime() + expire);
+            memoryBlacklist.entrySet().removeIf(entry -> entry.getValue() <= now.getTime());
+        }
 
         return true;
     }
@@ -105,7 +115,18 @@ public class JwtUtils {
      * @return 如果令牌在黑名单中返回true，否则返回false
      */
     private boolean isInvalidToken(String uuid){
-        return template.hasKey(Const.JWT_BLACK_LIST+uuid);
+        if (template != null) {
+            return Boolean.TRUE.equals(template.hasKey(Const.JWT_BLACK_LIST+uuid));
+        }
+        Long expiresAt = memoryBlacklist.get(uuid);
+        if (expiresAt == null) {
+            return false;
+        }
+        if (expiresAt <= System.currentTimeMillis()) {
+            memoryBlacklist.remove(uuid);
+            return false;
+        }
+        return true;
     }
 
     /**

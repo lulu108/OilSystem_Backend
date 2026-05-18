@@ -1,11 +1,13 @@
 package com.backend.ai.infrastructure.dify;
 
 import com.backend.ai.config.DifyConfig;
+import com.backend.ai.domain.service.AiChatClient;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import okhttp3.*;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.concurrent.CountDownLatch;
@@ -24,7 +26,8 @@ import java.util.concurrent.TimeUnit;
  */
 @Component
 @RequiredArgsConstructor
-public class DifyClient {
+@ConditionalOnProperty(prefix = "oilfield", name = "dify-enabled", havingValue = "true")
+public class DifyClient implements AiChatClient {
     private final DifyConfig config;
     private final String responseMode = "streaming";
     private final String user = "linxii";
@@ -50,6 +53,7 @@ public class DifyClient {
     /**
      * 同步发送消息（内部调用流式方法，对外签名不变）
      */
+    @Override
     public String sendChatMessage(String query, String botName) {
         DifyConfig.BotConfig botConfig = config.getBot(botName);
         if (botConfig == null) {
@@ -109,6 +113,7 @@ public class DifyClient {
     /**
      * 流式发送消息（对外签名不变，调用方无需修改）
      */
+    @Override
     public void sendChatMessageStream(String query, String botName, String imageUrl, SseEmitter emitter, java.util.function.Consumer<String> onCompletion) {
         DifyConfig.BotConfig botConfig = config.getBot(botName);
         if (botConfig == null) {

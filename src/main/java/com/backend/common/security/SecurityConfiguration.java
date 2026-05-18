@@ -9,6 +9,7 @@ import com.backend.common.security.JwtAuthorizeFilter;
 import com.backend.common.security.JwtUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
@@ -37,15 +38,18 @@ public class SecurityConfiguration {
     private final JwtAuthorizeFilter jwtAuthorizeFilter;
     private final AuthenticationApplicationService authenticationApplicationService;
     private final TokenIssuer tokenIssuer;
+    private final String allowedOrigins;
 
     public SecurityConfiguration(JwtUtils jwtUtils,
                                  JwtAuthorizeFilter jwtAuthorizeFilter,
                                  AuthenticationApplicationService authenticationApplicationService,
-                                 TokenIssuer tokenIssuer) {
+                                 TokenIssuer tokenIssuer,
+                                 @Value("${oilfield.cors.allowed-origins:http://localhost:5173}") String allowedOrigins) {
         this.jwtUtils = jwtUtils;
         this.jwtAuthorizeFilter = jwtAuthorizeFilter;
         this.authenticationApplicationService = authenticationApplicationService;
         this.tokenIssuer = tokenIssuer;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
@@ -147,7 +151,10 @@ public class SecurityConfiguration {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
+        configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept"));
         configuration.setAllowCredentials(true);

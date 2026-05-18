@@ -16,13 +16,13 @@ import org.springframework.context.annotation.Configuration;
 @Configuration //标记这是一个Spring配置类，Spring容器会自动扫描并注册为Bean
 public class AIConfig {
     /** AI服务提供商名称 */
-    @Value("${ai.provider}")//从配置文件中读取ai.provider属性值并注入到provider字段
+    @Value("${ai.provider:demo}")//从配置文件中读取ai.provider属性值并注入到provider字段
     private String provider;
     /** 豆包AI服务的API密钥 */
-    @Value("${ai.doubao.api-key}")
+    @Value("${ai.doubao.api-key:}")
     private String apiKey;
     /** 豆包AI服务的API地址 */
-    @Value("${ai.doubao.api-url}")
+    @Value("${ai.doubao.api-url:}")
     private String apiUrl;
 
     /**

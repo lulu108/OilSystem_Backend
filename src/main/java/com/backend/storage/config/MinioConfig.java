@@ -3,6 +3,7 @@ package com.backend.storage.config;
 
 import io.minio.MinioClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 /**
@@ -16,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2025
  */
 @Configuration
+@ConditionalOnProperty(prefix = "oilfield", name = "minio-enabled", havingValue = "true")
 public class MinioConfig {
     /** MinIO服务器端点地址 */
     @Value("${minio.endpoint}")

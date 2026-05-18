@@ -2,7 +2,7 @@ package com.backend.ai.application;
 
 import com.backend.ai.domain.model.ChatHistory;
 import com.backend.ai.domain.repository.ChatHistoryRepository;
-import com.backend.ai.infrastructure.dify.DifyClient;
+import com.backend.ai.domain.service.AiChatClient;
 import com.backend.storage.application.ObjectStorageApplicationService;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,21 +11,21 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Service
 public class ChatApplicationService {
 
-    private final DifyClient difyClient;
+    private final AiChatClient aiChatClient;
     private final ChatHistoryRepository chatHistoryRepository;
     private final ObjectStorageApplicationService objectStorageApplicationService;
 
-    public ChatApplicationService(DifyClient difyClient,
+    public ChatApplicationService(AiChatClient aiChatClient,
                                   ChatHistoryRepository chatHistoryRepository,
                                   ObjectStorageApplicationService objectStorageApplicationService) {
-        this.difyClient = difyClient;
+        this.aiChatClient = aiChatClient;
         this.chatHistoryRepository = chatHistoryRepository;
         this.objectStorageApplicationService = objectStorageApplicationService;
     }
 
     public void streamChat(Integer accountId, String query, String botName, SseEmitter emitter) {
         ChatHistory history = saveInitialHistory(accountId, botName, query, null);
-        difyClient.sendChatMessageStream(query, botName, null, emitter,
+        aiChatClient.sendChatMessageStream(query, botName, null, emitter,
                 fullResponse -> chatHistoryRepository.updateResponse(history.getId(), fullResponse));
     }
 
@@ -35,7 +35,7 @@ public class ChatApplicationService {
             imageUrl = imageUrl.substring(0, imageUrl.indexOf('?'));
         }
         ChatHistory history = saveInitialHistory(accountId, botName, query, imageUrl);
-        difyClient.sendChatMessageStream(query, botName, imageUrl, emitter,
+        aiChatClient.sendChatMessageStream(query, botName, imageUrl, emitter,
                 fullResponse -> chatHistoryRepository.updateResponse(history.getId(), fullResponse));
     }
 

@@ -4,6 +4,7 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
  * Detection module RabbitMQ configuration.
  */
 @Configuration
+@ConditionalOnProperty(prefix = "oilfield", name = "mq-enabled", havingValue = "true")
 public class DetectionRabbitConfig {
 
     @Bean

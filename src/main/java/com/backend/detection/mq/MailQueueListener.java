@@ -4,6 +4,7 @@ import jakarta.annotation.Resource;
 import org.springframework.amqp.rabbit.annotation.RabbitHandler;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,7 @@ import java.util.Map;
  * @since 2025
  */
 @Component
+@ConditionalOnProperty(prefix = "oilfield", name = "mail-enabled", havingValue = "true")
 @RabbitListener(queues = "mail")
 public class MailQueueListener {
     @Resource
